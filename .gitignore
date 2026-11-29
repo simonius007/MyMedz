@@ -46,3 +46,38 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# ------------------------------------------------------------------
+# Persönliche / gerätespezifische Daten – niemals ins Repo
+# ------------------------------------------------------------------
+# Signaturschlüssel und Passwörter (Backup liegt außerhalb des Repos)
+*.keystore
+*.jks
+*.p12
+*.pem
+key.properties
+**/key.properties
+
+# MyMedz-Datenexporte und Berichte (enthalten Gesundheitsdaten)
+*.mymedz
+MyMedz-Backup-*
+MyMedz-Bericht-*.pdf
+*.db
+*.db-journal
+*.sqlite
+
+# Lokale Pfade / Benutzername
+local.properties
+**/local.properties
+
+# Screenshots, Logs, Mitschnitte vom Testen
+*.png.tmp
+/screenshots/
+*.hprof
+logcat*.txt
+
+# Editor-/Assistent-Einstellungen pro Rechner
+.claude/settings.local.json
+.vscode/settings.json
+.env
+.env.*
