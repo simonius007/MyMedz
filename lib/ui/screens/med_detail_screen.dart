@@ -1,0 +1,348 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
+import 'package:provider/provider.dart';
+
+import '../../logic/format.dart';
+import '../../logic/schedule_engine.dart';
+import '../../models/models.dart';
+import '../../services/app_state.dart';
+import '../sheets/dose_sheet.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/pill.dart';
+import 'med_editor_screen.dart';
+import 'med_info_screen.dart';
+import 'today_screen.dart';
+
+class MedDetailScreen extends StatelessWidget {
+  const MedDetailScreen({super.key, required this.medId});
+  final String medId;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final m = state.medById(medId);
+    if (m == null) return const Scaffold();
+    final cs = Theme.of(context).colorScheme;
+    final logs = state.logsOf(m.id);
+    final taken = logs.where((l) => l.status == LogStatus.taken).length;
+    final missed = logs.where((l) => l.status == LogStatus.missed).length;
+    final adherence = taken + missed == 0 ? null : taken / (taken + missed);
+    final daysLeft = ScheduleEngine.stockDaysLeft(m, DateTime.now());
+    final next = ScheduleEngine.occurrences(
+      m,
+      DateTime.now(),
+      DateTime.now().add(const Duration(days: 400)),
+    ).take(1).firstOrNull;
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            expandedHeight: 300,
+            pinned: true,
+            backgroundColor: m.color,
+            foregroundColor: m.color.onColor,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.edit_rounded),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedEditorScreen(med: m))),
+              ),
+              PopupMenuButton<String>(
+                onSelected: (v) async {
+                  if (v == 'archive') {
+                    await state.saveMedication(m.copyWith(archived: !m.archived, trackFrom: DateTime.now()));
+                  } else if (v == 'delete') {
+                    final ok = await confirmDialog(
+                      context,
+                      title: '${m.name} löschen?',
+                      text:
+                          'Das Medikament und alle Einträge werden dauerhaft gelöscht. '
+                          'Tipp: Archivieren behält die Historie.',
+                      ok: 'Löschen',
+                      danger: true,
+                    );
+                    if (ok && context.mounted) {
+                      Navigator.pop(context);
+                      await state.deleteMedication(m);
+                    }
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'archive',
+                    child: Text(m.archived ? 'Wieder aktivieren' : 'Archivieren (abgesetzt)'),
+                  ),
+                  const PopupMenuItem(value: 'delete', child: Text('Löschen')),
+                ],
+              ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              title: Text(
+                m.name,
+                style: TextStyle(color: m.color.onColor, fontWeight: FontWeight.w800),
+              ),
+              background: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [m.color.lighten(.08), m.color.darken(.12)],
+                  ),
+                ),
+                child: SafeArea(
+                  child: Center(
+                    child: Hero(
+                      tag: 'pill-${m.id}',
+                      child: Pill3D(color: m.color.lighten(.05), form: m.form, size: 110),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SliverList.list(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (m.strength?.isNotEmpty ?? false) Tag(m.strength!, color: cs.primary),
+                    if (m.ingredient?.isNotEmpty ?? false)
+                      Tag(m.ingredient!, color: cs.tertiary, icon: Icons.science_rounded),
+                    Tag(m.form.label, color: m.color),
+                    if (m.label?.isNotEmpty ?? false) Tag(m.label!, color: m.color, icon: Icons.label_rounded),
+                    if (m.archived) const Tag('archiviert', color: Colors.grey),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Row(
+                  children: [
+                    _stat(context, adherence == null ? '–' : '${(adherence * 100).round()} %', 'Treue', okColor),
+                    const SizedBox(width: 10),
+                    _stat(context, '$taken', 'Genommen', cs.primary),
+                    const SizedBox(width: 10),
+                    _stat(context, '$missed', 'Vergessen', badColor),
+                  ],
+                ),
+              ),
+              if (m.isAsNeeded)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: m.color, foregroundColor: m.color.onColor),
+                    onPressed: () => showAsNeededSheet(context, m),
+                    icon: const Icon(Icons.add_task_rounded),
+                    label: const Text('Einnahme eintragen'),
+                  ),
+                ),
+              const SectionTitle('Einnahmeplan'),
+              _card(context, [
+                ListTile(leading: const Icon(Icons.event_repeat_rounded), title: Text(scheduleSummary(m.schedule))),
+                if (!m.isAsNeeded)
+                  ListTile(
+                    leading: const Icon(Icons.date_range_rounded),
+                    title: Text('Ab ${fmtDate(m.schedule.start)}'),
+                    subtitle: ScheduleEngine.effectiveEnd(m.schedule) == null
+                        ? const Text('dauerhaft')
+                        : Text('bis ${fmtDate(ScheduleEngine.effectiveEnd(m.schedule)!)}'),
+                  ),
+                if (next != null)
+                  ListTile(
+                    leading: const Icon(Icons.alarm_rounded),
+                    title: Text('Nächste: ${fmtDayHeader(next.at)}, ${fmtTime(next.at)}'),
+                    subtitle: Text(doseText(m, next.dose)),
+                  ),
+                if (m.schedule.hasTaper)
+                  ListTile(
+                    leading: const Icon(Icons.trending_down_rounded),
+                    title: const Text('Ausschleichen'),
+                    subtitle: Text(m.schedule.taper.map((s) => '${s.days} Tg. × ${fmtNum(s.dose)}').join('  →  ')),
+                  ),
+                if (m.notes?.isNotEmpty ?? false)
+                  ListTile(leading: const Icon(Icons.sticky_note_2_rounded), title: Text(m.notes!)),
+              ]),
+              if (m.stock != null ||
+                  m.maxDailyDose != null ||
+                  m.maxPeriodDose != null ||
+                  m.minHoursBetween != null) ...[
+                const SectionTitle('Vorrat & Grenzen'),
+                _card(context, [
+                  if (m.stock != null)
+                    ListTile(
+                      leading: Icon(Icons.inventory_2_rounded, color: m.needsRefill ? warnColor : null),
+                      title: Text('${fmtNum(m.stock!)} ${m.unit} vorrätig'),
+                      subtitle: Text(
+                        [
+                          if (daysLeft != null) 'reicht ca. $daysLeft Tage',
+                          if (m.refillThreshold != null) 'Erinnerung ab ${fmtNum(m.refillThreshold!)}',
+                        ].join(' · '),
+                      ),
+                      trailing: FilledButton.tonal(
+                        onPressed: () => refillDialog(context, state, m),
+                        child: const Text('Auffüllen'),
+                      ),
+                    ),
+                  if (m.maxDailyDose != null)
+                    ListTile(
+                      leading: const Icon(Icons.speed_rounded),
+                      title: Text('Max. ${fmtNum(m.maxDailyDose!)} ${m.unit} pro Tag'),
+                    ),
+                  if (m.maxPeriodDose != null)
+                    ListTile(
+                      leading: const Icon(Icons.date_range_rounded),
+                      title: Text('Max. ${fmtNum(m.maxPeriodDose!)} ${m.unit} in ${m.maxPeriodDays} Tagen'),
+                    ),
+                  if (m.minHoursBetween != null)
+                    ListTile(
+                      leading: const Icon(Icons.hourglass_bottom_rounded),
+                      title: Text('Mindestens ${fmtNum(m.minHoursBetween!)} h Abstand'),
+                    ),
+                ]),
+              ],
+              const SectionTitle('Infos & Beipackzettel'),
+              _card(context, [
+                ListTile(
+                  leading: const Icon(Icons.travel_explore_rounded),
+                  title: const Text('Infos zum Medikament abrufen'),
+                  subtitle: const Text('Wikipedia, openFDA, EMA, BfArM'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedInfoScreen(medId: m.id))),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.picture_as_pdf_rounded),
+                  title: Text(m.leafletPath == null ? 'Beipackzettel-PDF hinzufügen' : 'Beipackzettel öffnen'),
+                  subtitle: m.leafletPath == null
+                      ? const Text('PDF wird lokal gespeichert und ist offline verfügbar')
+                      : Text(p.basename(m.leafletPath!)),
+                  trailing: m.leafletPath == null
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          onPressed: () async {
+                            try {
+                              await File(m.leafletPath!).delete();
+                            } catch (_) {}
+                            await state.saveMedication(m.copyWith(clearLeaflet: true));
+                          },
+                        ),
+                  onTap: () => m.leafletPath == null ? attachLeaflet(context, m) : openLeaflet(context, m),
+                ),
+              ]),
+              const SectionTitle('Verlauf'),
+              if (logs.isEmpty)
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Text('Noch keine Einträge.')),
+              for (final (i, l) in logs.take(40).indexed)
+                ListTile(
+                  dense: true,
+                  leading: Icon(
+                    switch (l.status) {
+                      LogStatus.taken => Icons.check_circle_rounded,
+                      LogStatus.skipped => Icons.remove_circle_rounded,
+                      LogStatus.missed => Icons.error_rounded,
+                    },
+                    color: switch (l.status) {
+                      LogStatus.taken => okColor,
+                      LogStatus.skipped => cs.outline,
+                      LogStatus.missed => badColor,
+                    },
+                  ),
+                  title: Text('${l.status.label} · ${doseText(m, l.dose)}'),
+                  subtitle: Text(
+                    [
+                      if (l.scheduledAt != null) 'geplant ${fmtDateShort(l.scheduledAt!)} ${fmtTime(l.scheduledAt!)}',
+                      if (l.takenAt != null) 'genommen ${fmtDateShort(l.takenAt!)} ${fmtTime(l.takenAt!)}',
+                      if (l.note?.isNotEmpty ?? false) l.note!,
+                    ].join(' · '),
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.undo_rounded, size: 20),
+                    tooltip: 'Eintrag entfernen',
+                    onPressed: () => state.undo(l),
+                  ),
+                ).animate().fadeIn(delay: (20 * i).ms),
+              const SizedBox(height: 40),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stat(BuildContext context, String value, String label, Color c) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(color: c.withValues(alpha: .1), borderRadius: BorderRadius.circular(18)),
+      child: Column(
+        children: [
+          Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: c.darken(.05))),
+          Text(label, style: Theme.of(context).textTheme.labelSmall),
+        ],
+      ),
+    ),
+  );
+
+  Widget _card(BuildContext context, List<Widget> children) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(children: children),
+      ),
+    ),
+  );
+}
+
+Future<void> attachLeaflet(BuildContext context, Medication m, {List<int>? bytes, String? name}) async {
+  final state = context.read<AppState>();
+  List<int>? data = bytes;
+  var fileName = name ?? 'beipackzettel.pdf';
+  if (data == null) {
+    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
+    if (files.isEmpty) return;
+    final f = files.first;
+    data = await f.xFile.readAsBytes();
+    fileName = f.name;
+  }
+  final dir = Directory(p.join((await getApplicationDocumentsDirectory()).path, 'leaflets'));
+  await dir.create(recursive: true);
+  final file = File(p.join(dir.path, '${m.id}_$fileName'));
+  await file.writeAsBytes(data);
+  await state.saveMedication(m.copyWith(leafletPath: file.path));
+  if (context.mounted) toast(context, 'Beipackzettel gespeichert');
+}
+
+Future<void> openLeaflet(BuildContext context, Medication m) async {
+  final f = File(m.leafletPath!);
+  if (!await f.exists()) {
+    if (context.mounted) toast(context, 'Datei nicht gefunden', icon: Icons.error_rounded);
+    return;
+  }
+  final bytes = await f.readAsBytes();
+  if (!context.mounted) return;
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text('Beipackzettel ${m.name}')),
+        body: PdfPreview(
+          build: (_) async => bytes,
+          canChangeOrientation: false,
+          canChangePageFormat: false,
+          canDebug: false,
+          pdfFileName: p.basename(m.leafletPath!),
+        ),
+      ),
+    ),
+  );
+}
