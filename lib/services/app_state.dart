@@ -37,6 +37,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Von Benachrichtigungen angestoßene Navigation (Tab-Index).
   final ValueNotifier<int?> navRequest = ValueNotifier(null);
 
+  /// Startet die geführte Tour (z. B. aus den Einstellungen).
+  final ValueNotifier<bool> tourRequest = ValueNotifier(false);
+
   Timer? _ticker;
 
   List<Medication> get meds => allMeds.where((m) => !m.archived).toList();

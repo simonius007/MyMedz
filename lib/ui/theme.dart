@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-const appVersion = 'v0.2.1';
+const appVersion = 'v0.3.0';
 
 /// Markenfarbe „Lagune“ (hell). Für kontextabhängige Farben `context.mc` bzw. das ColorScheme nutzen.
 const brandColor = Color(0xFF0B6E6C);

@@ -33,6 +33,10 @@ class Settings {
   String? get skippedUpdate => _p.getString('skippedUpdate');
   set skippedUpdate(String? v) => v == null ? _p.remove('skippedUpdate') : _p.setString('skippedUpdate', v);
 
+  /// Geführte Tour schon gesehen.
+  bool get tourDone => _p.getBool('tourDone') ?? false;
+  set tourDone(bool v) => _p.setBool('tourDone', v);
+
   bool get onboarded => _p.getBool('onboarded') ?? false;
   set onboarded(bool v) => _p.setBool('onboarded', v);
 

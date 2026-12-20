@@ -218,6 +218,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: const Text('Version $appVersion'),
             ),
             ListTile(
+              leading: const Icon(Icons.tour_rounded),
+              title: const Text('Tour durch die App'),
+              subtitle: const Text('Die wichtigsten Funktionen in sieben Schritten'),
+              onTap: () => state.tourRequest.value = true,
+            ),
+            ListTile(
               leading: const Icon(Icons.system_update_rounded),
               title: const Text('Nach Updates suchen'),
               subtitle: const Text('Sucht beim Start automatisch auf GitHub'),
