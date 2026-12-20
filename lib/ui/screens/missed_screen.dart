@@ -20,13 +20,11 @@ class MissedScreen extends StatefulWidget {
 }
 
 class _MissedScreenState extends State<MissedScreen> {
-  bool _showAll = false;
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final list = (_showAll ? state.missedAll : state.missedOpen)
-      ..sort((a, b) => b.scheduledAt!.compareTo(a.scheduledAt!));
+    // Nur unbestätigte Vorfälle; selbst als „vergessen“ markierte oder bestätigte zählen nur noch in der Statistik.
+    final list = state.missedOpen..sort((a, b) => b.scheduledAt!.compareTo(a.scheduledAt!));
     final byDay = <DateTime, List<DoseLog>>{};
     for (final l in list) {
       byDay.putIfAbsent(ScheduleEngine.dateOnly(l.scheduledAt!), () => []).add(l);
@@ -36,7 +34,7 @@ class _MissedScreenState extends State<MissedScreen> {
       appBar: AppBar(
         title: const Text('Vergessene Einnahmen'),
         actions: [
-          if (state.missedOpen.isNotEmpty && !_showAll)
+          if (state.missedOpen.isNotEmpty)
             TextButton(onPressed: state.acknowledgeAll, child: const Text('Alle bestätigen')),
         ],
       ),
@@ -44,14 +42,11 @@ class _MissedScreenState extends State<MissedScreen> {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<bool>(
-              segments: [
-                ButtonSegment(value: false, label: Text('Offen (${state.missedOpen.length})')),
-                ButtonSegment(value: true, label: Text('Alle (${state.missedAll.length})')),
-              ],
-              selected: {_showAll},
-              onSelectionChanged: (s) => setState(() => _showAll = s.first),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              'Hier landen Einnahmen, die nicht bestätigt wurden. Trag sie nach oder bestätige sie als vergessen.',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),
           if (list.isEmpty)
@@ -101,7 +96,7 @@ class _MissedTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (log.acknowledged) const Tag('bestätigt', color: okColor) else const Tag('offen', color: badColor),
+                const Tag('offen', color: badColor),
               ],
             ),
             if (log.note?.isNotEmpty ?? false) ...[
@@ -148,8 +143,7 @@ class _MissedTile extends StatelessWidget {
                     if (note != null) await state.acknowledge(log, note: note);
                   },
                 ),
-                if (!log.acknowledged)
-                  TextButton(onPressed: () => state.acknowledge(log), child: const Text('Bestätigen')),
+                TextButton(onPressed: () => state.acknowledge(log), child: const Text('Vergessen bestätigen')),
               ],
             ),
           ],

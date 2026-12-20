@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-const appVersion = 'v0.1';
+const appVersion = 'v0.2.1';
 const seedColor = Color(0xFF6750F5);
 
 /// Farbcode-Palette für Medikamente.

@@ -23,11 +23,9 @@ class PillboxScreen extends StatefulWidget {
 }
 
 class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProviderStateMixin {
-  double _rotX = 0.62;
-  double _rotY = -0.18;
   int _weekOffset = 0;
   final Set<String> _open = {};
-  late final AnimationController _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
+  late final AnimationController _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))
     ..forward();
 
   @override
@@ -58,124 +56,111 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
     final today = ScheduleEngine.dateOnly(DateTime.now());
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pillenbox'),
-        actions: [
-          IconButton(
-            tooltip: 'Ansicht zurücksetzen',
-            icon: const Icon(Icons.threed_rotation_rounded),
-            onPressed: () => setState(() {
-              _rotX = .62;
-              _rotY = -.18;
-              _open.clear();
-            }),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(onPressed: () => setState(() => _weekOffset--), icon: const Icon(Icons.chevron_left_rounded)),
-              Text(
-                _weekOffset == 0 ? 'Diese Woche' : '${fmtDateShort(days.first)} – ${fmtDateShort(days.last)}',
-                style: t.titleMedium,
-              ),
-              IconButton(onPressed: () => setState(() => _weekOffset++), icon: const Icon(Icons.chevron_right_rounded)),
-            ],
-          ),
-          GestureDetector(
-            onPanUpdate: (d) => setState(() {
-              _rotY = (_rotY + d.delta.dx / 220).clamp(-0.9, 0.9);
-              _rotX = (_rotX - d.delta.dy / 260).clamp(0.0, 1.05);
-            }),
-            child: AnimatedBuilder(
-              animation: _intro,
-              builder: (context, child) {
-                final v = Curves.easeOutBack.transform(_intro.value);
-                return Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, 0.0011)
-                    ..rotateX(_rotX * v + (1 - v) * 1.2)
-                    ..rotateY(_rotY * v)
-                    ..scaleByDouble(0.86 + 0.14 * v, 0.86 + 0.14 * v, 1, 1),
-                  child: child,
-                );
-              },
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 10, 18, 40),
-                child: _box(context, days, grid, today),
-              ),
-            ),
-          ),
-          Center(
-            child: Text(
-              'Wischen zum Drehen · Fach antippen zum Öffnen',
-              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ),
-          SectionTitle(
-            'Farbcode',
-            trailing: Text(
-              '${medsInWeek.length} ${medsInWeek.length == 1 ? 'Medikament' : 'Medikamente'}',
-              style: t.labelMedium,
-            ),
-          ),
-          if (medsInWeek.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text('In dieser Woche ist nichts geplant.'),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+      appBar: AppBar(title: const Text('Pillenbox')),
+      body: LayoutBuilder(
+        builder: (context, viewport) => ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (final m in medsInWeek)
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                    decoration: BoxDecoration(
-                      color: m.color.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: m.color.withValues(alpha: .4)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PillIcon(color: m.color, form: m.form, size: 26),
-                        const SizedBox(width: 6),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                            if (m.label?.isNotEmpty ?? false) Text(m.label!, style: const TextStyle(fontSize: 11)),
-                          ],
-                        ),
-                      ],
-                    ),
+                IconButton(
+                  onPressed: () => setState(() => _weekOffset--),
+                  icon: const Icon(Icons.chevron_left_rounded),
+                ),
+                Text(
+                  _weekOffset == 0 ? 'Diese Woche' : '${fmtDateShort(days.first)} – ${fmtDateShort(days.last)}',
+                  style: t.titleMedium,
+                ),
+                IconButton(
+                  onPressed: () => setState(() => _weekOffset++),
+                  icon: const Icon(Icons.chevron_right_rounded),
+                ),
+              ],
+            ),
+            // Box frontal und fest (keine Drehung), mittig im sichtbaren Bereich.
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: (viewport.maxHeight - 48 - 36).clamp(0, double.infinity)),
+              child: Center(
+                child: AnimatedBuilder(
+                  animation: _intro,
+                  builder: (context, child) {
+                    final v = Curves.easeOutCubic.transform(_intro.value);
+                    return Opacity(
+                      opacity: v,
+                      child: Transform.scale(scale: 0.94 + 0.06 * v, child: child),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                    child: _box(context, days, grid, today),
                   ),
-              ],
+                ),
+              ),
             ),
-          ),
-          const SectionTitle('Legende'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 8,
-              children: const [
-                _Legend(color: okColor, text: 'Alles genommen'),
-                _Legend(color: badColor, text: 'Etwas vergessen'),
-                _Legend(color: warnColor, text: 'Jetzt fällig'),
-              ],
+            Center(
+              child: Text('Fach antippen zum Öffnen', style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             ),
-          ),
-        ],
+            SectionTitle(
+              'Farbcode',
+              trailing: Text(
+                '${medsInWeek.length} ${medsInWeek.length == 1 ? 'Medikament' : 'Medikamente'}',
+                style: t.labelMedium,
+              ),
+            ),
+            if (medsInWeek.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Text('In dieser Woche ist nichts geplant.'),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in medsInWeek)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+                      decoration: BoxDecoration(
+                        color: m.color.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: m.color.withValues(alpha: .4)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PillIcon(color: m.color, form: m.form, size: 26),
+                          const SizedBox(width: 6),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                              if (m.label?.isNotEmpty ?? false) Text(m.label!, style: const TextStyle(fontSize: 11)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SectionTitle('Legende'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: const [
+                  _Legend(color: okColor, text: 'Alles genommen'),
+                  _Legend(color: badColor, text: 'Etwas vergessen'),
+                  _Legend(color: warnColor, text: 'Jetzt fällig'),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -406,7 +391,7 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: okColor),
+                        style: FilledButton.styleFrom(backgroundColor: okColor, foregroundColor: Colors.white),
                         icon: const Icon(Icons.done_all_rounded),
                         label: Text(open.length == 1 ? 'Genommen' : 'Alle ${open.length} genommen'),
                         onPressed: () async {

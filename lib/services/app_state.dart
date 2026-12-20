@@ -184,6 +184,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await refresh(reschedule: false);
   }
 
+  Future<void> markMissed(Medication m, DateTime scheduledAt, double dose, {String? note}) async {
+    await service.markMissed(m, scheduledAt, dose, note: note);
+    await refresh(reschedule: false);
+  }
+
   Future<void> skip(Medication m, DateTime scheduledAt, double dose, {String? note}) async {
     await service.skipDose(m, scheduledAt, dose, note: note);
     await refresh(reschedule: false);

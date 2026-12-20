@@ -29,6 +29,10 @@ class Settings {
   ThemeMode get themeMode => ThemeMode.values[_p.getInt('theme') ?? 0];
   set themeMode(ThemeMode v) => _p.setInt('theme', v.index);
 
+  /// Vom Nutzer übersprungene Update-Version (z. B. `v0.2.2`).
+  String? get skippedUpdate => _p.getString('skippedUpdate');
+  set skippedUpdate(String? v) => v == null ? _p.remove('skippedUpdate') : _p.setString('skippedUpdate', v);
+
   bool get onboarded => _p.getBool('onboarded') ?? false;
   set onboarded(bool v) => _p.setBool('onboarded', v);
 

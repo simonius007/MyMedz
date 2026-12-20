@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/app_state.dart';
+import '../sheets/update_dialog.dart';
 import 'meds_screen.dart';
 import 'pillbox_screen.dart';
 import 'stats_screen.dart';
@@ -22,6 +23,10 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     _state.navRequest.addListener(_onNav);
+    // Beim Öffnen der App still nach einer neuen Version auf GitHub suchen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) checkForUpdatesOnStart(context);
+    });
   }
 
   @override
@@ -88,7 +93,7 @@ class _HomeShellState extends State<HomeShell> {
           const NavigationDestination(
             icon: Icon(Icons.medication_outlined),
             selectedIcon: Icon(Icons.medication_rounded),
-            label: 'Medikamente',
+            label: 'Medz',
           ),
         ],
       ),

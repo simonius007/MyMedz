@@ -57,7 +57,7 @@ class Notifications {
     importance: Importance.high,
     priority: Priority.high,
     color: Color(0xFFE5484D),
-    actions: [AndroidNotificationAction('take', '✓ Doch genommen'), AndroidNotificationAction('skip', 'Auslassen')],
+    actions: [AndroidNotificationAction('take', '✓ Doch genommen'), AndroidNotificationAction('missed', '✗ Vergessen')],
   );
 
   static const _alertChannel = AndroidNotificationDetails(

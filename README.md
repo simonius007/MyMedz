@@ -1,4 +1,4 @@
-# MyMedz v0.1
+# MyMedz v0.2.1
 
 Medikamenten-Tracker für Android (Flutter). Alle Daten liegen lokal auf dem Handy (SQLite).
 
@@ -8,8 +8,8 @@ Medikamenten-Tracker für Android (Flutter). Alle Daten liegen lokal auf dem Han
   Wischen nach rechts = genommen, nach links = auslassen.
 - **Einnahmepläne**: täglich, an Wochentagen, alle X Tage/Wochen/Monate/Stunden, bei Bedarf. Start-/Enddatum
   oder „für X Tage“.
-- **Digitale 3D-Pillenbox**: 7 Tage × Früh/Mittag/Abend/Nacht, Deckel in Tagesfarben, Pillen im Farbcode.
-  Wischen dreht die Box, Tippen öffnet ein Fach.
+- **Digitale Pillenbox**: 7 Tage × Früh/Mittag/Abend/Nacht, frontal, Deckel in Tagesfarben, Pillen im Farbcode.
+  Tippen öffnet ein Fach (3D-Deckel).
 - **Farbe + Label** pro Medikament, mit drehender 3D-Pillenvorschau.
 - **Erinnerungen** mit den Aktionen „Genommen“, „Später“ und „Überspringen“ direkt in der Benachrichtigung,
   dazu eine „Vergessen?“-Nachfrage.
@@ -24,6 +24,20 @@ Medikamenten-Tracker für Android (Flutter). Alle Daten liegen lokal auf dem Han
   und EMA. Beipackzettel-PDFs lassen sich per Link oder Datei offline speichern.
 - **Übertragung**: verschlüsselte Backup-Datei (Passwort, AES-256-GCM) oder direkt per QR-Code im selben WLAN.
 - **Profile** (z. B. für Kinder oder Eltern), **App-Sperre** per Fingerabdruck, **Homescreen-Widget**, Dark Mode.
+
+- **Update-Suche**: Beim Start fragt die App die neueste GitHub-Release ab und bietet bei einer neueren Version
+  einen direkten Download-Link an.
+- **„Vergessen“** lässt sich direkt an jedem Eintrag vermerken. Die Liste „Vergessene Einnahmen“ sammelt nur
+  unbestätigte Vorfälle.
+
+## Neue Version veröffentlichen
+
+1. Version in `pubspec.yaml` und `appVersion` in `lib/ui/theme.dart` anheben.
+2. `flutter build apk --release --split-per-abi` (Signatur aus `android/key.properties`).
+3. Auf GitHub eine Release mit Tag `vX.Y.Z` anlegen und `app-arm64-v8a-release.apk` anhängen.
+
+Die Update-Suche läuft ohne Anmeldung. Sie findet Releases daher nur, wenn sie öffentlich abrufbar sind:
+bei einem privaten Repo antwortet GitHub mit 404 und die App zeigt nichts an.
 
 ## Entwicklung
 

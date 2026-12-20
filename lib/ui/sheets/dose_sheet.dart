@@ -56,7 +56,7 @@ Future<bool> takeWithChecks(
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: warnColor),
+            style: FilledButton.styleFrom(backgroundColor: warnColor, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Trotzdem eintragen'),
           ),
@@ -137,7 +137,7 @@ class _DoseSheetState extends State<_DoseSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: okColor),
+                  style: FilledButton.styleFrom(backgroundColor: okColor, foregroundColor: Colors.white),
                   icon: const Icon(Icons.check_rounded),
                   label: Text(e.occ.at.isAfter(DateTime.now()) ? 'Jetzt (vorzeitig) genommen' : 'Jetzt genommen'),
                   onPressed: () async {
@@ -178,6 +178,28 @@ class _DoseSheetState extends State<_DoseSheet> {
                       ),
                     ),
                 ],
+              ),
+            ],
+            // Direkt als „vergessen“ markieren (gilt damit als bestätigt).
+            if (!e.occ.at.isAfter(DateTime.now()) && !(e.log?.status == LogStatus.missed && e.log!.acknowledged)) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: badColor,
+                    side: BorderSide(color: badColor.withValues(alpha: .6)),
+                  ),
+                  icon: const Icon(Icons.event_busy_rounded),
+                  label: Text(e.state == EntryState.missed ? 'Vergessen bestätigen' : 'Vergessen'),
+                  onPressed: () async {
+                    await state.markMissed(m, e.occ.at, _dose);
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                      toast(context, '${m.name} als vergessen vermerkt', icon: Icons.event_busy_rounded);
+                    }
+                  },
+                ),
               ),
             ],
             if (e.log != null) ...[

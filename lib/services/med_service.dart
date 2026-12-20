@@ -89,7 +89,15 @@ class MedService {
     return warnings;
   }
 
-  Future<void> skipDose(Medication med, DateTime scheduledAt, double dose, {String? note}) async {
+  Future<void> skipDose(Medication med, DateTime scheduledAt, double dose, {String? note}) =>
+      _closeDose(med, scheduledAt, dose, LogStatus.skipped, note: note);
+
+  /// Vom Nutzer selbst als „vergessen“ markiert: gilt als bestätigt und landet
+  /// daher nicht in der Liste der offenen Vorfälle (zählt aber in der Statistik).
+  Future<void> markMissed(Medication med, DateTime scheduledAt, double dose, {String? note}) =>
+      _closeDose(med, scheduledAt, dose, LogStatus.missed, note: note);
+
+  Future<void> _closeDose(Medication med, DateTime scheduledAt, double dose, LogStatus status, {String? note}) async {
     final existing = await db.logFor(med.id, scheduledAt);
     if (existing?.status == LogStatus.taken && med.stock != null) {
       await db.upsertMedication(med.copyWith(stock: med.stock! + existing!.dose));
@@ -100,9 +108,9 @@ class MedService {
         medicationId: med.id,
         profileId: med.profileId,
         scheduledAt: scheduledAt,
-        status: LogStatus.skipped,
+        status: status,
         dose: dose,
-        note: note,
+        note: note ?? existing?.note,
         acknowledged: true,
       ),
     );
@@ -200,6 +208,8 @@ class MedService {
         await takeDose(med, scheduledAt: at, takenAt: DateTime.now(), dose: dose, notifyWarnings: true);
       case 'skip':
         await skipDose(med, at, dose);
+      case 'missed':
+        await markMissed(med, at, dose);
       case 'snooze':
         await _n.plugin.cancel(id: Notifications.reminderId(med.id, at));
         await _n.snooze(med, at, settings.snoozeMinutes, dose);

@@ -4,6 +4,7 @@ import 'package:mymedz/logic/dose_rules.dart';
 import 'package:mymedz/logic/schedule_engine.dart';
 import 'package:mymedz/logic/stats.dart';
 import 'package:mymedz/models/models.dart';
+import 'package:mymedz/services/update_service.dart';
 
 Medication med(Schedule s, {double? maxDaily, double? maxPeriod, int? periodDays, double? minHours}) => Medication(
   id: 'm1',
@@ -153,5 +154,14 @@ void main() {
     expect(s.bestStreak, 6);
     expect(s.missedByHour[8], 1);
     expect(s.avgDelayMinutes, 10);
+  });
+
+  test('Update-Versionsvergleich', () {
+    expect(UpdateService.isNewer('v0.2.2', 'v0.2.1'), isTrue);
+    expect(UpdateService.isNewer('v0.10.0', 'v0.9.9'), isTrue);
+    expect(UpdateService.isNewer('0.3', 'v0.2.1'), isTrue);
+    expect(UpdateService.isNewer('v0.2.1', 'v0.2.1'), isFalse);
+    expect(UpdateService.isNewer('v0.2.0', 'v0.2.1'), isFalse);
+    expect(UpdateService.isNewer('latest', 'v0.2.1'), isFalse);
   });
 }

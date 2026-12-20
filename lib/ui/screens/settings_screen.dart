@@ -8,6 +8,7 @@ import '../../services/app_state.dart';
 import '../../services/notifications.dart';
 import '../../services/pdf_report.dart';
 import '../sheets/profile_sheet.dart';
+import '../sheets/update_dialog.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'transfer_screen.dart';
@@ -210,10 +211,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: const Text('MyMedz'),
               subtitle: const Text('Version $appVersion'),
             ),
+            ListTile(
+              leading: const Icon(Icons.system_update_rounded),
+              title: const Text('Nach Updates suchen'),
+              subtitle: const Text('Sucht beim Start automatisch auf GitHub'),
+              onTap: () => checkForUpdatesManually(context),
+            ),
             const ListTile(
               leading: Icon(Icons.lock_outline_rounded),
               title: Text('Deine Daten bleiben auf diesem Handy'),
-              subtitle: Text('Internet wird nur für den Infos-Abruf und PDF-Downloads genutzt.'),
+              subtitle: Text('Internet wird nur für Update-Suche, Infos-Abruf und PDF-Downloads genutzt.'),
             ),
             const ListTile(
               leading: Icon(Icons.info_outline_rounded),
