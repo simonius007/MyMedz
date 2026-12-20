@@ -81,3 +81,6 @@ logcat*.txt
 .vscode/settings.json
 .env
 .env.*
+
+# Lokale Claude-Code-Daten (u. a. Worktrees von Arbeits-Sessions)
+.claude/
