@@ -6,15 +6,25 @@
     android:background="@drawable/widget_background"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="16dp">
+    android:paddingStart="16dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="12dp">
 
-    <ImageView
-        android:id="@+id/widget_dot"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+    <FrameLayout
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginEnd="14dp"
-        android:contentDescription="Medikament"
-        android:src="@drawable/widget_pill" />
+        android:background="@drawable/widget_pill_bg">
+
+        <ImageView
+            android:id="@+id/widget_dot"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="center"
+            android:contentDescription="Medikament"
+            android:src="@drawable/widget_pill" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
@@ -26,8 +36,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Als Nächstes"
-            android:textColor="#CCFFFFFF"
-            android:textSize="11sp" />
+            android:textColor="@color/widget_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_title"
@@ -36,8 +47,8 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="MyMedz"
-            android:textColor="#FFFFFFFF"
-            android:textSize="16sp"
+            android:textColor="@color/widget_ink"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView
@@ -46,17 +57,18 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text=""
-            android:textColor="#FFFFFFFF"
+            android:textColor="@color/widget_muted"
             android:textSize="13sp" />
 
         <TextView
             android:id="@+id/widget_progress"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:maxLines="1"
             android:text=""
-            android:textColor="#CCFFFFFF"
-            android:textSize="11sp" />
+            android:textColor="@color/brand"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

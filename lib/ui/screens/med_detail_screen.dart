@@ -128,11 +128,11 @@ class MedDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Row(
                   children: [
-                    _stat(context, adherence == null ? '–' : '${(adherence * 100).round()} %', 'Treue', okColor),
+                    _stat(context, adherence == null ? '–' : '${(adherence * 100).round()} %', 'Treue', context.mc.ok),
                     const SizedBox(width: 10),
                     _stat(context, '$taken', 'Genommen', cs.primary),
                     const SizedBox(width: 10),
-                    _stat(context, '$missed', 'Vergessen', badColor),
+                    _stat(context, '$missed', 'Vergessen', context.mc.bad),
                   ],
                 ),
               ),
@@ -180,7 +180,7 @@ class MedDetailScreen extends StatelessWidget {
                 _card(context, [
                   if (m.stock != null)
                     ListTile(
-                      leading: Icon(Icons.inventory_2_rounded, color: m.needsRefill ? warnColor : null),
+                      leading: Icon(Icons.inventory_2_rounded, color: m.needsRefill ? context.mc.warn : null),
                       title: Text('${fmtNum(m.stock!)} ${m.unit} vorrätig'),
                       subtitle: Text(
                         [
@@ -252,9 +252,9 @@ class MedDetailScreen extends StatelessWidget {
                       LogStatus.missed => Icons.error_rounded,
                     },
                     color: switch (l.status) {
-                      LogStatus.taken => okColor,
+                      LogStatus.taken => context.mc.ok,
                       LogStatus.skipped => cs.outline,
-                      LogStatus.missed => badColor,
+                      LogStatus.missed => context.mc.bad,
                     },
                   ),
                   title: Text('${l.status.label} · ${doseText(m, l.dose)}'),

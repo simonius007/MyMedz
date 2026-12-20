@@ -29,7 +29,7 @@ Future<bool> takeWithChecks(
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded, color: warnColor, size: 40),
+        icon: Icon(Icons.warning_amber_rounded, color: context.mc.warn, size: 40),
         title: const Text('Achtung'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -56,7 +56,7 @@ Future<bool> takeWithChecks(
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: warnColor, foregroundColor: Colors.white),
+            style: FilledButton.styleFrom(backgroundColor: context.mc.warn, foregroundColor: context.mc.onStatus),
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Trotzdem eintragen'),
           ),
@@ -96,10 +96,10 @@ class _DoseSheetState extends State<_DoseSheet> {
     final cs = Theme.of(context).colorScheme;
     final state = context.read<AppState>();
     final (statusText, statusColor) = switch (e.state) {
-      EntryState.taken => ('Genommen um ${fmtTime(e.log!.takenAt!)}', okColor),
+      EntryState.taken => ('Genommen um ${fmtTime(e.log!.takenAt!)}', context.mc.ok),
       EntryState.skipped => ('Übersprungen', cs.outline),
-      EntryState.missed => ('Vergessen', badColor),
-      EntryState.due => ('Jetzt fällig', warnColor),
+      EntryState.missed => ('Vergessen', context.mc.bad),
+      EntryState.due => ('Jetzt fällig', context.mc.warn),
       EntryState.upcoming => ('Geplant', cs.primary),
     };
 
@@ -137,7 +137,7 @@ class _DoseSheetState extends State<_DoseSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: okColor, foregroundColor: Colors.white),
+                  style: FilledButton.styleFrom(backgroundColor: context.mc.ok, foregroundColor: context.mc.onStatus),
                   icon: const Icon(Icons.check_rounded),
                   label: Text(e.occ.at.isAfter(DateTime.now()) ? 'Jetzt (vorzeitig) genommen' : 'Jetzt genommen'),
                   onPressed: () async {
@@ -187,8 +187,8 @@ class _DoseSheetState extends State<_DoseSheet> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: badColor,
-                    side: BorderSide(color: badColor.withValues(alpha: .6)),
+                    foregroundColor: context.mc.bad,
+                    side: BorderSide(color: context.mc.bad.withValues(alpha: .6)),
                   ),
                   icon: const Icon(Icons.event_busy_rounded),
                   label: Text(e.state == EntryState.missed ? 'Vergessen bestätigen' : 'Vergessen'),
@@ -316,7 +316,7 @@ class _AsNeededSheetState extends State<_AsNeededSheet> {
               const SizedBox(height: 10),
               Tag(
                 'Nächste Einnahme frühestens ${fmtTime(next)} (in ${fmtDuration(next.difference(now))})',
-                color: warnColor,
+                color: context.mc.warn,
                 icon: Icons.hourglass_top_rounded,
               ),
             ],

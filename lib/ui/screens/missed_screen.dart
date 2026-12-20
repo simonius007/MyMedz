@@ -51,7 +51,7 @@ class _MissedScreenState extends State<MissedScreen> {
           ),
           if (list.isEmpty)
             const EmptyState(
-              emoji: '🏆',
+              icon: Icons.verified_rounded,
               title: 'Nichts vergessen!',
               text: 'Weiter so – alle Einnahmen sind erledigt.',
             ),
@@ -96,12 +96,12 @@ class _MissedTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Tag('offen', color: badColor),
+                Tag('offen', color: context.mc.bad),
               ],
             ),
             if (log.note?.isNotEmpty ?? false) ...[
               const SizedBox(height: 8),
-              Text('📝 ${log.note}', style: t.bodySmall),
+              Text('Notiz: ${log.note}', style: t.bodySmall),
             ],
             const SizedBox(height: 10),
             Wrap(

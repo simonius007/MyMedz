@@ -61,22 +61,34 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
         builder: (context, viewport) => ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  onPressed: () => setState(() => _weekOffset--),
-                  icon: const Icon(Icons.chevron_left_rounded),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: context.mc.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: context.mc.line),
                 ),
-                Text(
-                  _weekOffset == 0 ? 'Diese Woche' : '${fmtDateShort(days.first)} – ${fmtDateShort(days.last)}',
-                  style: t.titleMedium,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Vorige Woche',
+                      onPressed: () => setState(() => _weekOffset--),
+                      icon: const Icon(Icons.chevron_left_rounded),
+                    ),
+                    Text(
+                      _weekOffset == 0 ? 'Diese Woche' : '${fmtDateShort(days.first)} – ${fmtDateShort(days.last)}',
+                      style: t.titleSmall,
+                    ),
+                    IconButton(
+                      tooltip: 'Nächste Woche',
+                      onPressed: () => setState(() => _weekOffset++),
+                      icon: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  onPressed: () => setState(() => _weekOffset++),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
-              ],
+              ),
             ),
             // Box frontal und fest (keine Drehung), mittig im sichtbaren Bereich.
             ConstrainedBox(
@@ -121,11 +133,11 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
                 children: [
                   for (final m in medsInWeek)
                     Container(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+                      padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
                       decoration: BoxDecoration(
-                        color: m.color.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: m.color.withValues(alpha: .4)),
+                        color: context.mc.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: context.mc.line),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -152,10 +164,10 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
               child: Wrap(
                 spacing: 16,
                 runSpacing: 8,
-                children: const [
-                  _Legend(color: okColor, text: 'Alles genommen'),
-                  _Legend(color: badColor, text: 'Etwas vergessen'),
-                  _Legend(color: warnColor, text: 'Jetzt fällig'),
+                children: [
+                  _Legend(color: context.mc.ok, text: 'Alles genommen'),
+                  _Legend(color: context.mc.bad, text: 'Etwas vergessen'),
+                  _Legend(color: context.mc.acc, text: 'Jetzt fällig'),
                 ],
               ),
             ),
@@ -175,8 +187,9 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
 
   Widget _box(BuildContext context, List<DateTime> days, List<List<List<DoseEntry>>> grid, DateTime today) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final body = dark ? const Color(0xFF2A2838) : const Color(0xFFFDFDFF);
-    final side = dark ? const Color(0xFF1C1A27) : const Color(0xFFDCD9EA);
+    final mc = context.mc;
+    final body = mc.surface;
+    final side = dark ? const Color(0xFF0F1A19) : const Color(0xFFE3E1D8);
     const depth = 26.0;
 
     return LayoutBuilder(
@@ -258,15 +271,17 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: body,
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: .18),
-                        blurRadius: 30,
-                        offset: const Offset(0, 30),
-                      ),
-                    ],
-                    border: Border.all(color: Colors.white.withValues(alpha: dark ? .06 : .9), width: 1.5),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: dark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: const Color(0xFF15201F).withValues(alpha: .10),
+                              blurRadius: 32,
+                              offset: const Offset(0, 18),
+                            ),
+                          ],
+                    border: Border.all(color: dark ? mc.line : Colors.white, width: 1.5),
                   ),
                   child: Column(
                     children: [
@@ -280,8 +295,8 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
                                 width: cellW,
                                 child: Center(
                                   child: Text(
-                                    '${s.emoji} ${s.label}',
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                    s.label,
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: mc.muted),
                                   ),
                                 ),
                               ),
@@ -303,10 +318,14 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
                                       style: TextStyle(
                                         fontWeight: FontWeight.w800,
                                         fontSize: 13,
-                                        color: days[d] == today ? seedColor : dayLidColors[d].darken(.15),
+                                        color: days[d] == today
+                                            ? Theme.of(context).colorScheme.primary
+                                            : dark
+                                            ? dayLidColors[d]
+                                            : dayLidColors[d].darken(.22),
                                       ),
                                     ),
-                                    Text('${days[d].day}.', style: const TextStyle(fontSize: 10)),
+                                    Text('${days[d].day}.', style: TextStyle(fontSize: 10, color: mc.muted)),
                                   ],
                                 ),
                               ),
@@ -367,10 +386,7 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${fmtWeekdayLong(day)} · ${slot.emoji} ${slot.label}',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+                  Text('${fmtWeekdayLong(day)} · ${slot.label}', style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 12),
                   for (final e in fresh)
                     ListTile(
@@ -379,9 +395,9 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
                       title: Text(e.med.name),
                       subtitle: Text('${doseText(e.med, e.occ.dose)} · ${fmtTime(e.occ.at)}'),
                       trailing: switch (e.state) {
-                        EntryState.taken => const Icon(Icons.check_circle_rounded, color: okColor),
+                        EntryState.taken => Icon(Icons.check_circle_rounded, color: context.mc.ok),
                         EntryState.skipped => const Icon(Icons.remove_circle_rounded),
-                        EntryState.missed => const Icon(Icons.error_rounded, color: badColor),
+                        EntryState.missed => Icon(Icons.error_rounded, color: context.mc.bad),
                         _ => const Icon(Icons.radio_button_unchecked_rounded),
                       },
                       onTap: () => showDoseSheet(context, e),
@@ -391,7 +407,10 @@ class _PillboxScreenState extends State<PillboxScreen> with SingleTickerProvider
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: okColor, foregroundColor: Colors.white),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: context.mc.ok,
+                          foregroundColor: context.mc.onStatus,
+                        ),
                         icon: const Icon(Icons.done_all_rounded),
                         label: Text(open.length == 1 ? 'Genommen' : 'Alle ${open.length} genommen'),
                         onPressed: () async {
@@ -440,11 +459,11 @@ class _Compartment extends StatelessWidget {
     final missed = entries.any((e) => e.state == EntryState.missed);
     final due = entries.any((e) => e.state == EntryState.due);
     final status = missed
-        ? badColor
+        ? context.mc.bad
         : due
-        ? warnColor
+        ? context.mc.acc
         : allDone
-        ? okColor
+        ? context.mc.ok
         : null;
 
     final well = Container(
@@ -454,8 +473,8 @@ class _Compartment extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: dark
-              ? [const Color(0xFF14131C), const Color(0xFF242232)]
-              : [const Color(0xFFD9D6E8), const Color(0xFFF4F3FA)],
+              ? [const Color(0xFF0A1211), const Color(0xFF13201F)]
+              : [const Color(0xFFE6E4DC), const Color(0xFFF3F2EC)],
         ),
         border: Border.all(color: status ?? Colors.transparent, width: status == null ? 0 : 2),
       ),
@@ -466,7 +485,7 @@ class _Compartment extends StatelessWidget {
           return Stack(
             alignment: Alignment.center,
             children: [
-              if (allDone) Icon(Icons.check_rounded, color: okColor.withValues(alpha: .8), size: size),
+              if (allDone) Icon(Icons.check_rounded, color: context.mc.ok.withValues(alpha: .8), size: size),
               for (var i = 0; i < shown.length; i++)
                 Positioned(
                   left: c.maxWidth / 2 - size / 2 + (i - (shown.length - 1) / 2) * size * 0.55,
@@ -516,9 +535,11 @@ class _Compartment extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [lidColor.withValues(alpha: .78), lidColor.withValues(alpha: .55)],
+                        colors: dark
+                            ? [lidColor.withValues(alpha: .58), lidColor.withValues(alpha: .40)]
+                            : [lidColor.withValues(alpha: .78), lidColor.withValues(alpha: .55)],
                       ),
-                      border: Border.all(color: Colors.white.withValues(alpha: .55), width: 1),
+                      border: Border.all(color: Colors.white.withValues(alpha: dark ? .22 : .55), width: 1),
                       boxShadow: isToday && v < .5
                           ? [BoxShadow(color: lidColor.withValues(alpha: .6), blurRadius: 10)]
                           : null,
@@ -599,7 +620,7 @@ class _Legend extends StatelessWidget {
         decoration: BoxDecoration(shape: BoxShape.circle, color: color),
       ),
       const SizedBox(width: 6),
-      Text(text, style: const TextStyle(fontSize: 12.5)),
+      Text(text, style: TextStyle(fontSize: 12.5, color: context.mc.muted)),
     ],
   );
 }

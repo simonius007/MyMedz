@@ -62,7 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 40),
         children: [
-          const SectionTitle('Profil', padding: EdgeInsets.fromLTRB(20, 4, 20, 10)),
+          const _GroupLabel('Profil', top: 4),
           _card([
             ListTile(
               leading: CircleAvatar(backgroundColor: p?.color.withValues(alpha: .2), child: Text(p?.emoji ?? '')),
@@ -77,7 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => showProfileSheet(context),
             ),
           ]),
-          const SectionTitle('Erinnerungen'),
+          const _GroupLabel('Erinnerungen'),
           _card([
             ListTile(
               leading: const Icon(Icons.timer_outlined),
@@ -110,7 +110,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onChanged: (v) => state.updateSettings((x) => x.snoozeMinutes = v!),
               ),
             ),
-            for (final (i, label) in ['☀️ Früh', '🌤️ Mittag', '🌇 Abend', '🌙 Nacht'].indexed)
+            for (final (i, label) in ['Früh', 'Mittag', 'Abend', 'Nacht'].indexed)
               ListTile(
                 leading: const Icon(Icons.schedule_rounded),
                 title: Text('Standardzeit $label'),
@@ -129,7 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             if (_exact == false)
               ListTile(
-                leading: const Icon(Icons.alarm_off_rounded, color: warnColor),
+                leading: Icon(Icons.alarm_off_rounded, color: context.mc.warn),
                 title: const Text('Pünktliche Erinnerungen erlauben'),
                 subtitle: const Text('Ohne „Wecker & Erinnerungen“-Berechtigung können sich Erinnerungen verspäten.'),
                 onTap: () async {
@@ -148,7 +148,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ]),
-          const SectionTitle('Sicherheit'),
+          const _GroupLabel('Sicherheit'),
           _card([
             SwitchListTile(
               secondary: const Icon(Icons.fingerprint_rounded),
@@ -158,7 +158,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (v) => _toggleLock(state, v),
             ),
           ]),
-          const SectionTitle('Daten'),
+          const _GroupLabel('Daten'),
           _card([
             ListTile(
               leading: const Icon(Icons.swap_horiz_rounded),
@@ -187,27 +187,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ]),
-          const SectionTitle('Darstellung'),
+          const _GroupLabel('Darstellung'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  label: Text('System'),
-                  icon: Icon(Icons.brightness_auto_rounded),
-                ),
-                ButtonSegment(value: ThemeMode.light, label: Text('Hell'), icon: Icon(Icons.light_mode_rounded)),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Dunkel'), icon: Icon(Icons.dark_mode_rounded)),
+            child: Row(
+              children: [
+                for (final (mode, label) in const [
+                  (ThemeMode.system, 'System'),
+                  (ThemeMode.light, 'Hell'),
+                  (ThemeMode.dark, 'Dunkel'),
+                ]) ...[
+                  if (mode != ThemeMode.system) const SizedBox(width: 8),
+                  Expanded(
+                    child: _ThemeTile(
+                      mode: mode,
+                      label: label,
+                      selected: s.themeMode == mode,
+                      onTap: () => state.setThemeMode(mode),
+                    ),
+                  ),
+                ],
               ],
-              selected: {s.themeMode},
-              onSelectionChanged: (v) => state.setThemeMode(v.first),
             ),
           ),
-          const SectionTitle('Über'),
+          const _GroupLabel('Über'),
           _card([
             ListTile(
-              leading: const Icon(Icons.medication_rounded, color: seedColor),
+              leading: BrandMark(size: 30, right: cs.primary.withValues(alpha: .25)),
               title: const Text('MyMedz'),
               subtitle: const Text('Version $appVersion'),
             ),
@@ -233,7 +239,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           const SizedBox(height: 16),
           Center(
-            child: Text('MyMedz $appVersion', style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+            child: Column(
+              children: [
+                const Wordmark(size: 20),
+                const SizedBox(height: 4),
+                Text(appVersion, style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+              ],
+            ),
           ),
         ],
       ),
@@ -244,7 +256,94 @@ class _SettingsScreenState extends State<SettingsScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 16),
     child: Card(
       clipBehavior: Clip.antiAlias,
-      child: Column(children: children),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: context.mc.cardBorder),
+      ),
+      child: Column(
+        children: [
+          for (final (i, c) in children.indexed) ...[if (i > 0) const Divider(indent: 56, endIndent: 16), c],
+        ],
+      ),
     ),
   );
+}
+
+/// Kleine Gruppenüberschrift in Großbuchstaben.
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.text, {this.top = 22});
+  final String text;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(24, top, 20, 8),
+    child: Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: context.mc.muted, fontWeight: FontWeight.w800, letterSpacing: 1),
+    ),
+  );
+}
+
+/// Auswahlkachel für System / Hell / Dunkel mit kleiner Vorschau.
+class _ThemeTile extends StatelessWidget {
+  const _ThemeTile({required this.mode, required this.label, required this.selected, required this.onTap});
+  final ThemeMode mode;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final mc = context.mc;
+    const light = Color(0xFFF5F4EF), dark = Color(0xFF0C1514);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Darstellung $label',
+      child: Bouncy(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 78,
+          decoration: BoxDecoration(
+            color: selected ? cs.primaryContainer : mc.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: selected ? cs.primary : mc.line, width: selected ? 2 : 1),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 40,
+                height: 24,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: mc.line),
+                  color: mode == ThemeMode.dark ? dark : light,
+                ),
+                child: mode == ThemeMode.system
+                    ? const Row(
+                        children: [
+                          Expanded(child: ColoredBox(color: light)),
+                          Expanded(child: ColoredBox(color: dark)),
+                        ],
+                      )
+                    : null,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: selected ? cs.onPrimaryContainer : cs.onSurface),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

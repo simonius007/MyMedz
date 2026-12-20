@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/app_state.dart';
 import '../theme.dart';
+import '../widgets/common.dart';
 
 /// Sperrbildschirm – Entsperren per Fingerabdruck/Gesicht oder Geräte-PIN.
 class LockScreen extends StatefulWidget {
@@ -46,52 +47,46 @@ class _LockScreenState extends State<LockScreen> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
     return Material(
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF4F3BD9), Color(0xFF8E5CF7), Color(0xFFDA62C4)],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                      width: 110,
-                      height: 110,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .15)),
-                      child: const Icon(Icons.fingerprint_rounded, size: 64, color: Colors.white),
-                    )
-                    .animate(onPlay: (c) => c.repeat(reverse: true))
-                    .scaleXY(begin: 1, end: 1.07, duration: 1200.ms, curve: Curves.easeInOut),
-                const SizedBox(height: 28),
-                Text('MyMedz ist gesperrt', style: t.headlineSmall?.copyWith(color: Colors.white)),
-                const SizedBox(height: 8),
-                Text('Deine Gesundheitsdaten bleiben privat.', style: t.bodyMedium?.copyWith(color: Colors.white70)),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white),
-                    ),
+      color: context.mc.bg,
+      child: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Wordmark(size: 22),
+              const SizedBox(height: 36),
+              Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: cs.primaryContainer),
+                    child: Icon(Icons.fingerprint_rounded, size: 64, color: cs.onPrimaryContainer),
+                  )
+                  .animate(onPlay: (c) => c.repeat(reverse: true))
+                  .scaleXY(begin: 1, end: 1.06, duration: 1200.ms, curve: Curves.easeInOut),
+              const SizedBox(height: 28),
+              Text('MyMedz ist gesperrt', style: t.headlineSmall),
+              const SizedBox(height: 8),
+              Text('Deine Gesundheitsdaten bleiben privat.', style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: context.mc.bad),
                   ),
-                ],
-                const SizedBox(height: 32),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: seedColor),
-                  onPressed: _busy ? null : _auth,
-                  icon: const Icon(Icons.lock_open_rounded),
-                  label: const Text('Entsperren'),
                 ),
               ],
-            ),
+              const SizedBox(height: 32),
+              FilledButton.icon(
+                onPressed: _busy ? null : _auth,
+                icon: const Icon(Icons.lock_open_rounded),
+                label: const Text('Entsperren'),
+              ),
+            ],
           ),
         ),
       ),

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identität „Lagune“ – dunkel (Akzent Gletscher) -->
+    <color name="brand">#FF8FC6E3</color>
+    <color name="launch_bg">#FF0C1514</color>
+    <color name="widget_bg">#FF142120</color>
+    <color name="widget_stroke">#FF263835</color>
+    <color name="widget_ink">#FFE7F0EE</color>
+    <color name="widget_muted">#FF9DB0AC</color>
+    <color name="widget_soft">#FF17323F</color>
+</resources>

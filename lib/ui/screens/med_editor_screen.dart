@@ -464,7 +464,7 @@ class _MedEditorScreenState extends State<MedEditorScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final (i, slot) in [('☀️ Früh', 0), ('🌤️ Mittag', 1), ('🌇 Abend', 2), ('🌙 Nacht', 3)].indexed)
+              for (final (i, slot) in [('Früh', 0), ('Mittag', 1), ('Abend', 2), ('Nacht', 3)].indexed)
                 FilterChip(
                   label: Text('${slot.$1} ${fmtTimeMinutes(slots[i])}'),
                   selected: _times.contains(slots[i]),

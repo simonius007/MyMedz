@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="#FF4F3BD9" android:centerColor="#FF8E5CF7" android:endColor="#FFDA62C4" />
-</shape>
+<!-- Hintergrund „Lagune“ mit sanftem Lichtpunkt oben links. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="30" android:centerY="24" android:gradientRadius="110">
+                <item android:offset="0" android:color="#FF16857F" />
+                <item android:offset="1" android:color="#FF095E5C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

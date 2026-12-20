@@ -54,87 +54,60 @@ class _TodayScreenState extends State<TodayScreen> {
     }
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: MedzFab(
         heroTag: 'fab-today',
+        label: 'Medikament',
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedEditorScreen())),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Medikament'),
       ),
       body: RefreshIndicator(
         onRefresh: () => state.refresh(),
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: GradientHeader(
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 12, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${_greeting()}${profile == null ? '' : ', ${profile.name}'}',
-                                    style: t.headlineSmall?.copyWith(color: Colors.white),
-                                  ),
-                                  Text(
-                                    fmtDayHeader(DateTime.now()),
-                                    style: t.bodyMedium?.copyWith(color: Colors.white70),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Bouncy(
-                              onTap: () => showProfileSheet(context),
-                              child: CircleAvatar(
-                                radius: 20,
-                                backgroundColor: Colors.white.withValues(alpha: .22),
-                                child: Text(profile?.emoji ?? '🙂', style: const TextStyle(fontSize: 20)),
-                              ),
-                            ),
-                            IconButton(
-                              color: Colors.white,
-                              icon: const Icon(Icons.settings_rounded),
-                              onPressed: () =>
-                                  Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                            Text('${_greeting()}${profile == null ? '' : ', ${profile.name}'}', style: t.headlineSmall),
+                            const SizedBox(height: 2),
+                            Text(
+                              fmtDayHeader(DateTime.now()),
+                              style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            ProgressRing(
-                              value: total == 0 ? 0 : taken / total,
-                              size: 104,
-                              stroke: 11,
-                              colors: const [Colors.white, Color(0xFFFFE5F7)],
-                              track: Colors.white.withValues(alpha: .2),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text('$taken/$total', style: t.titleLarge?.copyWith(color: Colors.white)),
-                                  Text(
-                                    isToday ? 'heute' : fmtDateShort(_day),
-                                    style: t.labelSmall?.copyWith(color: Colors.white70),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(child: _NextCard(next: next)),
-                            const SizedBox(width: 8),
-                          ],
+                      ),
+                      Bouncy(
+                        onTap: () => showProfileSheet(context),
+                        child: CircleAvatar(
+                          radius: 22,
+                          backgroundColor: cs.primaryContainer,
+                          child: Text(profile?.emoji ?? '🙂', style: const TextStyle(fontSize: 20)),
                         ),
-                      ],
-                    ),
+                      ),
+                      IconButton(
+                        tooltip: 'Einstellungen',
+                        icon: const Icon(Icons.settings_outlined),
+                        onPressed: () =>
+                            Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                      ),
+                    ],
                   ),
                 ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: _HeroCard(
+                taken: taken,
+                total: total,
+                dayLabel: isToday ? 'heute' : fmtDateShort(_day),
+                next: next,
               ),
             ),
             SliverToBoxAdapter(
@@ -143,7 +116,9 @@ class _TodayScreenState extends State<TodayScreen> {
             if (state.missedOpen.isNotEmpty)
               SliverToBoxAdapter(
                 child: _AlertCard(
-                  color: badColor,
+                  color: context.mc.bad,
+                  soft: context.mc.badSoft,
+                  strong: context.mc.onBadSoft,
                   icon: Icons.notification_important_rounded,
                   title: '${state.missedOpen.length} vergessene Einnahme${state.missedOpen.length == 1 ? '' : 'n'}',
                   text: 'Antippen, um nachzutragen oder zu bestätigen',
@@ -153,7 +128,9 @@ class _TodayScreenState extends State<TodayScreen> {
             for (final m in state.refillNeeded)
               SliverToBoxAdapter(
                 child: _AlertCard(
-                  color: warnColor,
+                  color: context.mc.acc,
+                  soft: context.mc.accSoft,
+                  strong: context.mc.onAccSoft,
                   icon: Icons.inventory_2_rounded,
                   title: '${m.name} geht zur Neige',
                   text:
@@ -166,7 +143,7 @@ class _TodayScreenState extends State<TodayScreen> {
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: EmptyState(
-                  emoji: '💊',
+                  icon: Icons.medication_outlined,
                   title: 'Noch keine Medikamente',
                   text: 'Füge dein erstes Medikament hinzu – mit Farbe, Label und Einnahmeplan.',
                   action: FilledButton.icon(
@@ -181,7 +158,7 @@ class _TodayScreenState extends State<TodayScreen> {
               if (entries.isEmpty)
                 SliverToBoxAdapter(
                   child: EmptyState(
-                    emoji: '🌿',
+                    icon: Icons.spa_outlined,
                     title: isToday ? 'Heute nichts geplant' : 'Nichts geplant',
                     text: 'An diesem Tag stehen keine Einnahmen an.',
                   ),
@@ -190,7 +167,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 if (groups[slot] != null) ...[
                   SliverToBoxAdapter(
                     child: SectionTitle(
-                      '${slot.emoji}  ${slot.label}',
+                      slot.label,
                       trailing: Text(
                         '${groups[slot]!.where((e) => e.state == EntryState.taken).length}/${groups[slot]!.length}',
                         style: t.labelLarge?.copyWith(color: cs.onSurfaceVariant),
@@ -208,10 +185,10 @@ class _TodayScreenState extends State<TodayScreen> {
                   ),
                 ],
               if (state.asNeededMeds.isNotEmpty) ...[
-                const SliverToBoxAdapter(child: SectionTitle('🩹  Bei Bedarf')),
+                const SliverToBoxAdapter(child: SectionTitle('Bei Bedarf')),
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 132,
+                    height: 140,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -253,50 +230,113 @@ Future<void> refillDialog(BuildContext context, AppState state, Medication med) 
   if (v != null && v > 0) await state.refill(med, v);
 }
 
-class _NextCard extends StatelessWidget {
-  const _NextCard({required this.next});
+/// Tageskarte: Fortschrittsring und die nächste Einnahme mit direkter Aktion.
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.taken, required this.total, required this.dayLabel, required this.next});
+  final int taken;
+  final int total;
+  final String dayLabel;
   final DoseEntry? next;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final mc = context.mc;
     final n = next;
     final now = DateTime.now();
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .16),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: .25)),
-      ),
-      child: n == null
-          ? Text('Keine anstehenden Einnahmen 🎉', style: t.titleSmall?.copyWith(color: Colors.white))
-          : Row(
+    return SurfaceCard(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Row(
+        children: [
+          ProgressRing(
+            value: total == 0 ? 0 : taken / total,
+            size: 96,
+            stroke: 10,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                PillIcon(color: n.med.color, form: n.med.form, size: 36),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
+                Text(
+                  '$taken/$total',
+                  style: displayFont(t.titleLarge).copyWith(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(dayLabel, style: t.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: n == null
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Als Nächstes', style: t.labelSmall?.copyWith(color: Colors.white70)),
+                      Text('Alles erledigt', style: displayFont(t.titleLarge).copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text('Keine anstehenden Einnahmen', style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        n.med.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                        'ALS NÄCHSTES',
+                        style: t.labelSmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: .8,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              n.med.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: displayFont(t.titleLarge).copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          PillIcon(color: n.med.color, form: n.med.form, size: 22),
+                        ],
                       ),
                       Text(
                         n.occ.at.isAfter(now)
                             ? '${fmtTime(n.occ.at)} · in ${fmtDuration(n.occ.at.difference(now))}'
                             : 'Jetzt fällig',
-                        style: t.bodySmall?.copyWith(color: Colors.white),
+                        style: t.bodyMedium?.copyWith(color: mc.onAccSoft, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: mc.acc,
+                            foregroundColor: mc.onAcc,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          ),
+                          icon: const Icon(Icons.check_rounded, size: 20),
+                          label: const Text('Jetzt nehmen'),
+                          onPressed: () {
+                            // Fällige Einnahme direkt eintragen (wie Wischen), sonst Detail-Sheet mit „vorzeitig“.
+                            if (n.state == EntryState.due) {
+                              takeWithChecks(context, n.med, scheduledAt: n.occ.at, dose: n.occ.dose);
+                            } else {
+                              showDoseSheet(context, n);
+                            }
+                          },
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -310,10 +350,11 @@ class _WeekStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final cs = Theme.of(context).colorScheme;
+    final mc = context.mc;
     final today = ScheduleEngine.dateOnly(DateTime.now());
     final days = [for (var i = -5; i <= 1; i++) DateTime(today.year, today.month, today.day + i)];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+      padding: const EdgeInsets.fromLTRB(13, 14, 13, 0),
       child: Row(
         children: [
           for (final d in days)
@@ -329,46 +370,48 @@ class _WeekStrip extends StatelessWidget {
                   final dot = entries.isEmpty
                       ? Colors.transparent
                       : missed
-                      ? badColor
+                      ? mc.bad
                       : done
-                      ? okColor
-                      : cs.outlineVariant;
+                      ? mc.ok
+                      : mc.line;
                   return Bouncy(
                     onTap: () => onSelect(d),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
+                      duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
                       margin: const EdgeInsets.symmetric(horizontal: 3),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      height: 74,
                       decoration: BoxDecoration(
-                        color: sel ? cs.primary : Theme.of(context).cardTheme.color,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: sel
-                            ? [
-                                BoxShadow(
-                                  color: cs.primary.withValues(alpha: .35),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ]
-                            : null,
+                        color: sel ? cs.primary : mc.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: sel
+                              ? cs.primary
+                              : d == today
+                              ? cs.primary.withValues(alpha: .5)
+                              : mc.cardBorder,
+                        ),
                       ),
                       child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
                             fmtWeekday(d),
                             style: TextStyle(
                               fontSize: 11,
-                              color: sel ? cs.onPrimary.withValues(alpha: .8) : cs.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                              color: sel ? cs.onPrimary.withValues(alpha: .85) : cs.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '${d.day}',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: sel ? cs.onPrimary : cs.onSurface,
+                            style: displayFont(
+                              TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: sel ? cs.onPrimary : cs.onSurface,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -377,7 +420,7 @@ class _WeekStrip extends StatelessWidget {
                             height: 6,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: d == today && !sel ? cs.primary : (sel && entries.isNotEmpty ? Colors.white : dot),
+                              color: sel && entries.isNotEmpty ? cs.onPrimary : dot,
                             ),
                           ),
                         ],
@@ -394,8 +437,18 @@ class _WeekStrip extends StatelessWidget {
 }
 
 class _AlertCard extends StatelessWidget {
-  const _AlertCard({required this.color, required this.icon, required this.title, required this.text, this.onTap});
+  const _AlertCard({
+    required this.color,
+    required this.soft,
+    required this.strong,
+    required this.icon,
+    required this.title,
+    required this.text,
+    this.onTap,
+  });
   final Color color;
+  final Color soft;
+  final Color strong;
   final IconData icon;
   final String title;
   final String text;
@@ -409,33 +462,60 @@ class _AlertCard extends StatelessWidget {
       child: Bouncy(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: color.withValues(alpha: .35)),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(22)),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, color: Colors.white, size: 22),
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                child: Icon(icon, color: context.mc.onStatus, size: 19),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                    Text(text, style: t.bodySmall),
+                    Text(
+                      title,
+                      style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: strong),
+                    ),
+                    Text(text, style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: color),
+              Icon(Icons.chevron_right_rounded, color: strong),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Runde, getönte Fläche mit Pillengrafik in der Medikamentenfarbe.
+class _PillBadge extends StatelessWidget {
+  const _PillBadge({required this.med, this.size = 46, this.dim = false});
+  final Medication med;
+  final double size;
+  final bool dim;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AnimatedOpacity(
+      opacity: dim ? .5 : 1,
+      duration: const Duration(milliseconds: 300),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: med.color.withValues(alpha: dark ? .22 : .15),
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: PillIcon(color: med.color, form: med.form, size: size * .66),
       ),
     );
   }
@@ -451,42 +531,27 @@ class _DoseTile extends StatelessWidget {
     final m = e.med;
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
+    final mc = context.mc;
     final state = context.read<AppState>();
     final done = e.state == EntryState.taken;
-    final (Color sc, IconData si, String st) = switch (e.state) {
-      EntryState.taken => (okColor, Icons.check_circle_rounded, 'Genommen ${fmtTime(e.log!.takenAt!)}'),
-      EntryState.skipped => (cs.outline, Icons.remove_circle_rounded, 'Ausgelassen'),
-      EntryState.missed => (badColor, Icons.error_rounded, 'Vergessen'),
-      EntryState.due => (warnColor, Icons.notifications_active_rounded, 'Jetzt fällig'),
-      EntryState.upcoming => (cs.primary, Icons.schedule_rounded, fmtTime(e.occ.at)),
+    final (Color bg, Color fg, IconData? icon, String label) = switch (e.state) {
+      EntryState.taken => (mc.okSoft, mc.onOkSoft, Icons.check_rounded, 'Genommen ${fmtTime(e.log!.takenAt!)}'),
+      EntryState.skipped => (mc.surface2, cs.onSurfaceVariant, Icons.remove_rounded, 'Ausgelassen'),
+      EntryState.missed => (mc.badSoft, mc.onBadSoft, Icons.priority_high_rounded, 'Vergessen'),
+      EntryState.due => (mc.accSoft, mc.onAccSoft, Icons.notifications_active_rounded, 'Jetzt fällig'),
+      EntryState.upcoming => (cs.primaryContainer, cs.onPrimaryContainer, null, fmtTime(e.occ.at)),
     };
 
     final tile = Bouncy(
       onTap: () => showDoseSheet(context, e),
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardTheme.color,
-          borderRadius: BorderRadius.circular(22),
-          border: e.state == EntryState.due ? Border.all(color: warnColor.withValues(alpha: .6), width: 1.5) : null,
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: .04), blurRadius: 12, offset: const Offset(0, 4)),
-          ],
-        ),
+      child: SurfaceCard(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        radius: 22,
+        border: e.state == EntryState.due ? Border.all(color: mc.acc, width: 1.5) : null,
         child: Row(
           children: [
-            Container(
-              width: 6,
-              height: 46,
-              decoration: BoxDecoration(color: m.color, borderRadius: BorderRadius.circular(4)),
-            ),
-            const SizedBox(width: 12),
-            AnimatedOpacity(
-              opacity: done ? .45 : 1,
-              duration: const Duration(milliseconds: 300),
-              child: PillIcon(color: m.color, form: m.form, size: 42),
-            ),
+            _PillBadge(med: m, dim: done),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -516,16 +581,19 @@ class _DoseTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Icon(si, color: sc, size: 22),
-                const SizedBox(height: 2),
-                Text(
-                  st,
-                  style: t.labelSmall?.copyWith(color: sc, fontWeight: FontWeight.w700),
-                ),
-              ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
+                  Text(
+                    label,
+                    style: t.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -535,8 +603,14 @@ class _DoseTile extends StatelessWidget {
     if (e.state == EntryState.taken) return tile;
     return Dismissible(
       key: ValueKey('${e.occ.key}-${e.state}'),
-      background: _swipeBg(okColor, Icons.check_rounded, 'Genommen', Alignment.centerLeft),
-      secondaryBackground: _swipeBg(cs.outline, Icons.skip_next_rounded, 'Auslassen', Alignment.centerRight),
+      background: _swipeBg(mc.ok, mc.onStatus, Icons.check_rounded, 'Genommen', Alignment.centerLeft),
+      secondaryBackground: _swipeBg(
+        mc.surface2,
+        cs.onSurface,
+        Icons.skip_next_rounded,
+        'Auslassen',
+        Alignment.centerRight,
+      ),
       confirmDismiss: (dir) async {
         HapticFeedback.lightImpact();
         if (dir == DismissDirection.startToEnd) {
@@ -550,19 +624,19 @@ class _DoseTile extends StatelessWidget {
     );
   }
 
-  Widget _swipeBg(Color c, IconData icon, String text, Alignment align) => Container(
-    margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+  Widget _swipeBg(Color c, Color fg, IconData icon, String text, Alignment align) => Container(
+    margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
     padding: const EdgeInsets.symmetric(horizontal: 24),
     alignment: align,
     decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(22)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: Colors.white),
+        Icon(icon, color: fg),
         const SizedBox(width: 8),
         Text(
           text,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          style: TextStyle(color: fg, fontWeight: FontWeight.w700),
         ),
       ],
     ),
@@ -578,36 +652,34 @@ class _AsNeededCard extends StatelessWidget {
     final state = context.watch<AppState>();
     final m = state.medById(medId)!;
     final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
     final count = state.asNeededLogsOn(DateTime.now()).where((l) => l.medicationId == m.id).length;
     return Bouncy(
       onTap: () => showAsNeededSheet(context, m),
-      child: Container(
-        width: 150,
-        margin: const EdgeInsets.symmetric(horizontal: 4),
+      child: SurfaceCard(
+        margin: const EdgeInsets.fromLTRB(4, 0, 4, 8),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [m.color.withValues(alpha: .22), m.color.withValues(alpha: .08)],
+        radius: 22,
+        child: SizedBox(
+          width: 124,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _PillBadge(med: m, size: 38),
+                  const Spacer(),
+                  Icon(Icons.add_circle_rounded, color: cs.primary),
+                ],
+              ),
+              const Spacer(),
+              Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleSmall),
+              Text(
+                count == 0 ? 'Heute noch nicht' : 'Heute ${count}x',
+                style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
           ),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: m.color.withValues(alpha: .35)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                PillIcon(color: m.color, form: m.form, size: 34),
-                const Spacer(),
-                Icon(Icons.add_circle_rounded, color: m.color.darken(.05)),
-              ],
-            ),
-            const Spacer(),
-            Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleSmall),
-            Text(count == 0 ? 'Heute noch nicht' : 'Heute ${count}x', style: t.bodySmall),
-          ],
         ),
       ),
     );

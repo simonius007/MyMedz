@@ -60,43 +60,71 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    ProgressRing(
-                      key: ValueKey(_range),
-                      value: adherence ?? 0,
-                      size: 120,
-                      stroke: 13,
-                      colors: [_adhColor(adherence), _adhColor(adherence).lighten(.15)],
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(adherence == null ? '–' : '${(adherence * 100).round()} %', style: t.headlineSmall),
-                          Text('Treue', style: t.labelSmall),
-                        ],
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+              decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(28)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Einnahmetreue', style: t.labelLarge?.copyWith(color: cs.onPrimaryContainer)),
+                            Text(
+                              adherence == null ? '–' : '${(adherence * 100).round()} %',
+                              style: displayFont(
+                                TextStyle(
+                                  fontSize: 54,
+                                  height: 1.05,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -1.5,
+                                  color: cs.onPrimaryContainer,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _kv(context, '🔥', '${s.streak} ${s.streak == 1 ? 'Tag' : 'Tage'}', 'aktuelle Serie'),
-                          _kv(context, '🏆', '${s.bestStreak} ${s.bestStreak == 1 ? 'Tag' : 'Tage'}', 'beste Serie'),
-                          _kv(
-                            context,
-                            '⏱️',
-                            s.avgDelayMinutes == null ? '–' : '${s.avgDelayMinutes!.round()} min',
-                            'Ø Abweichung',
-                          ),
-                        ],
+                      ProgressRing(
+                        key: ValueKey(_range),
+                        value: adherence ?? 0,
+                        size: 76,
+                        stroke: 9,
+                        colors: [_adhColor(context, adherence), _adhColor(context, adherence)],
+                        track: context.mc.surface.withValues(alpha: .7),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _kv(
+                        context,
+                        Icons.local_fire_department_rounded,
+                        '${s.streak} ${s.streak == 1 ? 'Tag' : 'Tage'}',
+                        'aktuelle Serie',
+                      ),
+                      const SizedBox(width: 8),
+                      _kv(
+                        context,
+                        Icons.emoji_events_rounded,
+                        '${s.bestStreak} ${s.bestStreak == 1 ? 'Tag' : 'Tage'}',
+                        'beste Serie',
+                      ),
+                      const SizedBox(width: 8),
+                      _kv(
+                        context,
+                        Icons.timer_outlined,
+                        s.avgDelayMinutes == null ? '–' : '${s.avgDelayMinutes!.round()} min',
+                        'Ø Abweichung',
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ).animate().fadeIn().slideY(begin: .05),
@@ -104,9 +132,9 @@ class _StatsScreenState extends State<StatsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Row(
               children: [
-                _pill(context, '${s.taken}', 'genommen', okColor),
+                _pill(context, '${s.taken}', 'genommen', context.mc.ok),
                 const SizedBox(width: 8),
-                _pill(context, '${s.missed}', 'vergessen', badColor),
+                _pill(context, '${s.missed}', 'vergessen', context.mc.bad),
                 const SizedBox(width: 8),
                 _pill(context, '${s.skipped}', 'ausgelassen', cs.outline),
               ],
@@ -151,7 +179,7 @@ class _StatsScreenState extends State<StatsScreen> {
                                   m.adherence == null
                                       ? '${m.asNeeded}× bei Bedarf'
                                       : '${(m.adherence! * 100).round()} %',
-                                  style: t.titleSmall?.copyWith(color: _adhColor(m.adherence)),
+                                  style: t.titleSmall?.copyWith(color: _adhColor(context, m.adherence)),
                                 ),
                               ],
                             ),
@@ -209,27 +237,36 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  static Color _adhColor(double? a) {
-    if (a == null) return seedColor;
-    if (a >= .9) return okColor;
-    if (a >= .7) return warnColor;
-    return badColor;
+  Color _adhColor(BuildContext context, double? a) {
+    if (a == null) return Theme.of(context).colorScheme.primary;
+    if (a >= .9) return context.mc.ok;
+    if (a >= .7) return context.mc.warn;
+    return context.mc.bad;
   }
 
-  Widget _kv(BuildContext context, String emoji, String value, String label) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        Text(emoji, style: const TextStyle(fontSize: 20)),
-        const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-            Text(label, style: Theme.of(context).textTheme.labelSmall),
-          ],
-        ),
-      ],
+  Widget _kv(BuildContext context, IconData icon, String value, String label) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: BoxDecoration(color: context.mc.surface, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: displayFont(Theme.of(context).textTheme.titleMedium).copyWith(fontWeight: FontWeight.w800),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.mc.muted),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -239,7 +276,10 @@ class _StatsScreenState extends State<StatsScreen> {
       decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
-          Text(v, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: c.darken(.05))),
+          Text(
+            v,
+            style: displayFont(Theme.of(context).textTheme.titleLarge).copyWith(color: c, fontWeight: FontWeight.w800),
+          ),
           Text(l, style: Theme.of(context).textTheme.labelSmall),
         ],
       ),
@@ -319,11 +359,11 @@ class _DailyChart extends StatelessWidget {
                   borderRadius: BorderRadius.circular(n <= 30 ? 4 : 1),
                   color: cs.surfaceContainerHighest,
                   rodStackItems: [
-                    BarChartRodStackItem(0, days[i].taken.toDouble(), okColor),
+                    BarChartRodStackItem(0, days[i].taken.toDouble(), cs.primary),
                     BarChartRodStackItem(
                       days[i].taken.toDouble(),
                       (days[i].taken + days[i].missed).toDouble(),
-                      badColor,
+                      context.mc.bad,
                     ),
                     BarChartRodStackItem(
                       (days[i].taken + days[i].missed).toDouble(),
@@ -350,7 +390,7 @@ class _MissedChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxY = math.max(1, byHour.reduce(math.max)).toDouble();
     if (byHour.every((e) => e == 0)) {
-      return const Center(child: Text('Keine vergessenen Einnahmen 🎉'));
+      return const Center(child: Text('Keine vergessenen Einnahmen'));
     }
     return BarChart(
       BarChartData(
@@ -383,10 +423,10 @@ class _MissedChart extends StatelessWidget {
                   toY: byHour[h].toDouble(),
                   width: 7,
                   borderRadius: BorderRadius.circular(3),
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
-                    colors: [warnColor, badColor],
+                    colors: [context.mc.warn, context.mc.bad],
                   ),
                 ),
               ],
@@ -446,11 +486,7 @@ class _Heatmap extends StatelessWidget {
                                           ? Colors.transparent
                                           : a == null
                                           ? cs.surfaceContainerHighest
-                                          : Color.lerp(
-                                              badColor,
-                                              okColor,
-                                              a,
-                                            )!.withValues(alpha: .35 + .65 * (a == 1 ? 1 : .8));
+                                          : heatColor(context, a);
                                       return Tooltip(
                                         message: d == null
                                             ? ''
@@ -486,10 +522,7 @@ class _Heatmap extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: 1.5),
                     width: 12,
                     height: 12,
-                    decoration: BoxDecoration(
-                      color: Color.lerp(badColor, okColor, a)!.withValues(alpha: .35 + .65 * (a == 1 ? 1 : .8)),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
+                    decoration: BoxDecoration(color: heatColor(context, a), borderRadius: BorderRadius.circular(3)),
                   ),
                 const Text(' Treue', style: TextStyle(fontSize: 10)),
               ],
@@ -499,4 +532,11 @@ class _Heatmap extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Kalenderfarbe: vergessen = Rot, sonst von hellem bis kräftigem Akzent.
+Color heatColor(BuildContext context, double a) {
+  final cs = Theme.of(context).colorScheme;
+  if (a < .5) return Color.lerp(context.mc.bad, context.mc.bad.withValues(alpha: .55), a * 2)!;
+  return Color.lerp(cs.primaryContainer, cs.primary, (a - .5) * 2)!;
 }

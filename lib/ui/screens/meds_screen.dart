@@ -27,12 +27,11 @@ class _MedsScreenState extends State<MedsScreen> {
     final state = context.watch<AppState>();
     final list = _archived ? state.archivedMeds : state.meds;
     return Scaffold(
-      appBar: AppBar(title: const Text('Medikamente')),
-      floatingActionButton: FloatingActionButton.extended(
+      appBar: AppBar(title: const Text('Medz')),
+      floatingActionButton: MedzFab(
         heroTag: 'fab-meds',
+        label: 'Neu',
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedEditorScreen())),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Neu'),
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 110),
@@ -50,7 +49,7 @@ class _MedsScreenState extends State<MedsScreen> {
           ),
           if (list.isEmpty)
             EmptyState(
-              emoji: _archived ? '🗄️' : '💊',
+              icon: _archived ? Icons.inventory_2_outlined : Icons.medication_outlined,
               title: _archived ? 'Archiv ist leer' : 'Noch keine Medikamente',
               text: _archived
                   ? 'Abgesetzte Medikamente landen hier – mit ihrer Historie.'
@@ -79,31 +78,27 @@ class MedCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Bouncy(
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedDetailScreen(medId: m.id))),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardTheme.color,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [BoxShadow(color: m.color.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 8))],
-          ),
-          clipBehavior: Clip.antiAlias,
+        child: SurfaceCard(
+          padding: EdgeInsets.zero,
+          radius: 24,
           child: Stack(
             children: [
-              Positioned(
-                right: -30,
-                top: -30,
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: m.color.withValues(alpha: .10)),
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    Hero(
-                      tag: 'pill-${m.id}',
-                      child: PillIcon(color: m.color, form: m.form, size: 52),
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: m.color.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? .22 : .14),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      alignment: Alignment.center,
+                      child: Hero(
+                        tag: 'pill-${m.id}',
+                        child: PillIcon(color: m.color, form: m.form, size: 38),
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -113,7 +108,11 @@ class MedCard extends StatelessWidget {
                           Row(
                             children: [
                               Flexible(
-                                child: Text(m.name, style: t.titleMedium, overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  m.name,
+                                  style: displayFont(t.titleMedium).copyWith(fontSize: 18),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                               if (m.strength?.isNotEmpty ?? false) ...[
                                 const SizedBox(width: 6),
@@ -132,19 +131,19 @@ class MedCard extends StatelessWidget {
                               if (m.stock != null)
                                 Tag(
                                   '${fmtNum(m.stock!)} ${m.unit}${daysLeft == null ? '' : ' · ~$daysLeft Tg.'}',
-                                  color: m.needsRefill ? warnColor : cs.primary,
+                                  color: m.needsRefill ? context.mc.warn : cs.onSurfaceVariant,
                                   icon: Icons.inventory_2_rounded,
                                 ),
                               if (end != null)
-                                Tag('bis ${fmtDateShort(end)}', color: cs.tertiary, icon: Icons.flag_rounded),
+                                Tag('bis ${fmtDateShort(end)}', color: cs.onSurfaceVariant, icon: Icons.flag_rounded),
                               if (m.maxDailyDose != null || m.maxPeriodDose != null)
-                                const Tag('Limit', color: badColor, icon: Icons.speed_rounded),
+                                Tag('Limit', color: context.mc.bad, icon: Icons.speed_rounded),
                             ],
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded),
+                    Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
                   ],
                 ),
               ),

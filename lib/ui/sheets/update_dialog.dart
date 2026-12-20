@@ -36,7 +36,7 @@ Future<void> showUpdateDialog(BuildContext context, UpdateInfo info) {
   return showDialog(
     context: context,
     builder: (c) => AlertDialog(
-      icon: const Icon(Icons.system_update_rounded, size: 40, color: seedColor),
+      icon: Icon(Icons.system_update_rounded, size: 40, color: Theme.of(context).colorScheme.primary),
       title: Text('Update ${info.version} verfügbar'),
       content: SingleChildScrollView(
         child: Column(

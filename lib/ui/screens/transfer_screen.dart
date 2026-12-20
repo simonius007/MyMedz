@@ -30,7 +30,7 @@ class TransferScreen extends StatelessWidget {
             'Es wird keine Cloud verwendet.',
             style: t.bodyMedium,
           ),
-          const SectionTitle('📡  Direkt (gleiches WLAN)', padding: EdgeInsets.fromLTRB(4, 24, 4, 10)),
+          const SectionTitle('Direkt (gleiches WLAN)', padding: EdgeInsets.fromLTRB(4, 24, 4, 10)),
           Row(
             children: [
               Expanded(
@@ -38,7 +38,8 @@ class TransferScreen extends StatelessWidget {
                   icon: Icons.qr_code_2_rounded,
                   title: 'Senden',
                   text: 'QR-Code anzeigen',
-                  color: seedColor,
+                  color: Theme.of(context).colorScheme.primary,
+                  fg: Theme.of(context).colorScheme.onPrimary,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _SendScreen())),
                 ),
               ),
@@ -48,13 +49,14 @@ class TransferScreen extends StatelessWidget {
                   icon: Icons.qr_code_scanner_rounded,
                   title: 'Empfangen',
                   text: 'QR-Code scannen',
-                  color: const Color(0xFF0EA5E9),
+                  color: context.mc.acc,
+                  fg: context.mc.onAcc,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _ReceiveScreen())),
                 ),
               ),
             ],
           ),
-          const SectionTitle('📁  Backup-Datei', padding: EdgeInsets.fromLTRB(4, 24, 4, 10)),
+          const SectionTitle('Backup-Datei', padding: EdgeInsets.fromLTRB(4, 24, 4, 10)),
           Card(
             child: Column(
               children: [
@@ -163,7 +165,7 @@ Future<String?> _askPassword(BuildContext context, {bool confirm = false}) {
             if (err != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(err!, style: const TextStyle(color: badColor)),
+                child: Text(err!, style: TextStyle(color: context.mc.bad)),
               ),
           ],
         ),
@@ -213,7 +215,7 @@ Future<void> finishImport(BuildContext context, Map<String, dynamic> payload) as
   await state.refresh();
   if (context.mounted) {
     Navigator.of(context).popUntil((r) => r.isFirst);
-    toast(context, 'Import abgeschlossen 🎉');
+    toast(context, 'Import abgeschlossen');
   }
 }
 
@@ -223,12 +225,14 @@ class _BigButton extends StatelessWidget {
     required this.title,
     required this.text,
     required this.color,
+    required this.fg,
     required this.onTap,
   });
   final IconData icon;
   final String title;
   final String text;
   final Color color;
+  final Color fg;
   final VoidCallback onTap;
 
   @override
@@ -237,25 +241,17 @@ class _BigButton extends StatelessWidget {
     child: Container(
       height: 150,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [color, color.darken(.12)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: color.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, 8))],
-      ),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(28)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: Colors.white, size: 38),
+          Icon(icon, color: fg, size: 38),
           const Spacer(),
           Text(
             title,
-            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+            style: displayFont(TextStyle(color: fg, fontSize: 19, fontWeight: FontWeight.w800)),
           ),
-          Text(text, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+          Text(text, style: TextStyle(color: fg.withValues(alpha: .8), fontSize: 12.5)),
         ],
       ),
     ),
@@ -312,9 +308,9 @@ class _SendScreenState extends State<_SendScreen> {
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle_rounded,
-                      color: okColor,
+                      color: context.mc.ok,
                       size: 96,
                     ).animate().scale(curve: Curves.elasticOut, duration: 800.ms),
                     const SizedBox(height: 16),

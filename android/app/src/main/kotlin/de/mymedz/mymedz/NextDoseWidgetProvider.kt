@@ -22,9 +22,9 @@ class NextDoseWidgetProvider : HomeWidgetProvider() {
                 setTextViewText(R.id.widget_subtitle, widgetData.getString("next_subtitle", "Öffne die App"))
                 setTextViewText(R.id.widget_progress, widgetData.getString("progress", ""))
                 val color = try {
-                    Color.parseColor(widgetData.getString("color", "#ff6750f5"))
+                    Color.parseColor(widgetData.getString("color", "#ff0b6e6c"))
                 } catch (e: Exception) {
-                    Color.parseColor("#ff6750f5")
+                    Color.parseColor("#ff0b6e6c")
                 }
                 setInt(R.id.widget_dot, "setColorFilter", color)
                 val pending = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
