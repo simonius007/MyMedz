@@ -8,6 +8,7 @@ import '../../models/models.dart';
 import '../../services/app_state.dart';
 import '../sheets/dose_sheet.dart';
 import '../theme.dart';
+import '../widgets/blister.dart';
 import '../widgets/common.dart';
 import '../widgets/pill.dart';
 
@@ -85,14 +86,21 @@ class _MissedTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                PillIcon(color: m.color, form: m.form, size: 38),
+                BlisterCup(
+                  state: CupState.missed,
+                  size: 44,
+                  pill: PillIcon(color: m.color, form: m.form, size: 26),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(m.name, style: t.titleMedium),
-                      Text('${doseText(m, log.dose)} · geplant ${fmtTime(log.scheduledAt!)}', style: t.bodySmall),
+                      Text(m.name, style: displayFont(t.titleMedium)),
+                      Text(
+                        '${doseText(m, log.dose)} · geplant ${fmtTime(log.scheduledAt!)}'.toUpperCase(),
+                        style: monoFont(TextStyle(fontSize: 11.5, color: context.mc.muted)),
+                      ),
                     ],
                   ),
                 ),
@@ -108,9 +116,10 @@ class _MissedTile extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton.tonalIcon(
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: context.mc.acc, foregroundColor: context.mc.onAcc),
                   icon: const Icon(Icons.check_rounded, size: 18),
-                  label: const Text('Doch genommen'),
+                  label: const Text('Nachtragen'),
                   onPressed: () async {
                     final at = await pickDateTime(context, log.scheduledAt!);
                     if (at == null || !context.mounted) return;

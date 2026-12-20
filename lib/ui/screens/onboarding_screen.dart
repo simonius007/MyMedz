@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +6,7 @@ import '../../models/models.dart';
 import '../../services/app_state.dart';
 import '../../services/notifications.dart';
 import '../theme.dart';
+import '../widgets/blister.dart';
 import '../widgets/common.dart';
 import '../widgets/pill.dart';
 
@@ -25,17 +24,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const _pages = [
     (
-      'Deine digitale Pillenbox',
-      'Jedes Medikament bekommt eine Farbe und ein Label und landet in deiner Pillenbox.',
+      'Dein Tag als Blister.',
+      'Jede Einnahme ist ein Fach. Halte es kurz gedrückt – die Folie reißt, und die Einnahme ist erledigt. '
+          'Rot siehst du nur, wenn etwas zu tun ist.',
       null,
     ),
     (
-      'Nie wieder vergessen',
+      'Nie wieder vergessen.',
       'Erinnerungen zur richtigen Zeit. Vergessene Einnahmen werden automatisch vermerkt.',
       Icons.notifications_active_rounded,
     ),
     (
-      'Alles bleibt bei dir',
+      'Alles bleibt bei dir.',
       'Deine Daten liegen nur auf diesem Handy und lassen sich verschlüsselt übertragen.',
       Icons.lock_rounded,
     ),
@@ -62,14 +62,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const SizedBox(height: 16),
-            const Wordmark(size: 22),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 12, 0),
+              child: Row(
+                children: [
+                  const Wordmark(size: 22),
+                  const Spacer(),
+                  if (!last)
+                    TextButton(
+                      onPressed: () => _page.animateToPage(
+                        _pages.length,
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOutCubic,
+                      ),
+                      child: Text('Überspringen', style: TextStyle(color: context.mc.muted)),
+                    ),
+                ],
+              ),
+            ),
             Expanded(
               child: PageView(
                 controller: _page,
                 onPageChanged: (i) => setState(() => _index = i),
                 children: [
-                  for (final (i, p) in _pages.indexed) _IntroPage(title: p.$1, text: p.$2, icon: p.$3, seed: i),
+                  for (final (i, p) in _pages.indexed)
+                    _IntroPage(title: p.$1, text: p.$2, icon: p.$3, step: i + 1, steps: _pages.length + 1),
                   _NamePage(controller: _name),
                 ],
               ),
@@ -85,7 +102,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     width: i == _index ? 28 : 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: i == _index ? cs.primary : context.mc.line,
+                      color: i == _index ? cs.onSurface : context.mc.line,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -112,38 +129,46 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _IntroPage extends StatelessWidget {
-  const _IntroPage({required this.title, required this.text, required this.icon, required this.seed});
+  const _IntroPage({
+    required this.title,
+    required this.text,
+    required this.icon,
+    required this.step,
+    required this.steps,
+  });
   final String title;
   final String text;
 
-  /// Symbol der Seite; null = Pillenbox-Illustration.
+  /// Symbol der Seite; null = Blister-Illustration.
   final IconData? icon;
-  final int seed;
+  final int step, steps;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Illustration(
-            icon: icon,
-            seed: seed,
-          ).animate().scale(begin: const Offset(.92, .92), duration: 500.ms, curve: Curves.easeOutBack),
+          Center(
+            child: _Illustration(icon: icon)
+                .animate()
+                .fadeIn(duration: 400.ms)
+                .scale(begin: const Offset(.95, .95), duration: 500.ms, curve: Curves.easeOutBack),
+          ),
           const SizedBox(height: 32),
+          Text('SCHRITT $step VON $steps', style: printLabel(context)),
+          const SizedBox(height: 6),
           Text(
             title,
-            textAlign: TextAlign.center,
-            style: t.headlineMedium,
+            style: displayFont(TextStyle(fontSize: 34, height: 1.08, letterSpacing: -1.3, color: cs.onSurface)),
           ).animate().fadeIn(duration: 400.ms).slideY(begin: .2),
           const SizedBox(height: 12),
           Text(
             text,
-            textAlign: TextAlign.center,
-            style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant, height: 1.45),
+            style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant, height: 1.5),
           ).animate().fadeIn(delay: 150.ms, duration: 400.ms),
         ],
       ),
@@ -151,101 +176,57 @@ class _IntroPage extends StatelessWidget {
   }
 }
 
-/// Runde Illustration: Mini-Pillenbox mit schwebender Kapsel oder ein Symbol.
+/// Illustration: Tagesstreifen als Blister oder ein Symbol im Näpfchen.
 class _Illustration extends StatelessWidget {
-  const _Illustration({required this.icon, required this.seed});
+  const _Illustration({required this.icon});
   final IconData? icon;
-  final int seed;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final mc = context.mc;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final rnd = math.Random(seed + 3);
-    return SizedBox(
-      width: 260,
-      height: 260,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            decoration: BoxDecoration(shape: BoxShape.circle, color: cs.primaryContainer),
+    if (icon != null) {
+      return FoilPanel(
+        radius: 36,
+        padding: const EdgeInsets.all(26),
+        child: Container(
+          width: 140,
+          height: 140,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(center: const Alignment(-.32, -.44), colors: [context.mc.cupHi, context.mc.cupLo]),
+            boxShadow: context.mc.cupShadow,
           ),
-          if (icon == null) ...[
-            Positioned(
-              bottom: 52,
-              child: Container(
-                width: 200,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: mc.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: mc.cardBorder),
-                  boxShadow: dark
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: cs.primary.withValues(alpha: .18),
-                            blurRadius: 28,
-                            offset: const Offset(0, 12),
-                          ),
-                        ],
-                ),
-                child: Row(
-                  children: [
-                    for (final c in dayLidColors)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: Column(
-                            children: [
-                              Container(
-                                height: 30,
-                                decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(8)),
-                              ),
-                              const SizedBox(height: 4),
-                              Container(
-                                height: 30,
-                                decoration: BoxDecoration(
-                                  color: c.withValues(alpha: dark ? .5 : .6),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
+          child: Icon(icon, size: 56, color: cs.onSurface),
+        ),
+      );
+    }
+    const cells = [
+      (CupState.taken, Color(0xFFF4F1E8), MedForm.tablet),
+      (CupState.taken, Color(0xFFFF9F8A), MedForm.oval),
+      (CupState.due, Colors.white, MedForm.oval),
+      (CupState.open, Colors.white, MedForm.oval),
+      (CupState.open, Color(0xFFF5CF5E), MedForm.tablet),
+      (CupState.open, Color(0xFFE8613A), MedForm.capsule),
+    ];
+    return FoilPanel(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+      child: SizedBox(
+        width: 300,
+        child: BlisterGrid(
+          children: [
+            for (final (st, c, f) in cells)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Center(
+                  child: BlisterCup(
+                    state: st,
+                    size: 70,
+                    pill: PillIcon(color: c, form: f, size: 40),
+                  ),
                 ),
               ),
-            ),
-            const Positioned(top: 30, child: BrandMark(size: 96))
-                .animate(onPlay: (c) => c.repeat(reverse: true))
-                .moveY(begin: -5, end: 5, duration: 1800.ms, curve: Curves.easeInOut),
-          ] else ...[
-            for (var i = 0; i < 4; i++)
-              Positioned(
-                left: 24 + rnd.nextDouble() * 190,
-                top: 18 + rnd.nextDouble() * 200,
-                child:
-                    PillIcon(
-                          color: Color(medColors[rnd.nextInt(medColors.length)]),
-                          form: [MedForm.capsule, MedForm.tablet, MedForm.oval][i % 3],
-                          size: 26 + rnd.nextDouble() * 14,
-                        )
-                        .animate(onPlay: (c) => c.repeat(reverse: true))
-                        .moveY(begin: -5, end: 5, duration: (1500 + i * 230).ms, curve: Curves.easeInOut),
-              ),
-            Container(
-              width: 112,
-              height: 112,
-              decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
-              child: Icon(icon, size: 52, color: cs.onPrimary),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -263,14 +244,9 @@ class _NamePage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       child: Column(
         children: [
-          Container(
-            width: 112,
-            height: 112,
-            decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
-            child: Icon(Icons.waving_hand_rounded, size: 50, color: cs.onPrimaryContainer),
-          ),
+          const _Illustration(icon: Icons.waving_hand_outlined),
           const SizedBox(height: 24),
-          Text('Wie heißt du?', style: t.headlineMedium),
+          Text('Wie heißt du?', style: displayFont(TextStyle(fontSize: 34, letterSpacing: -1.3, color: cs.onSurface))),
           const SizedBox(height: 8),
           Text(
             'Später kannst du weitere Profile anlegen, z. B. für Kinder oder Eltern.',

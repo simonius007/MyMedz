@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Identität „Lagune“ – hell -->
-    <color name="brand">#FF0B6E6C</color>
-    <color name="launch_bg">#FFF5F4EF</color>
+    <!-- Identität „Apotheke“ – hell: Aluminium, Graphit, Signalrot nur für „jetzt handeln“ -->
+    <color name="brand">#FF16191C</color>
+    <color name="launch_bg">#FFEEF0F2</color>
     <color name="widget_bg">#FFFFFFFF</color>
-    <color name="widget_stroke">#00000000</color>
-    <color name="widget_ink">#FF15201F</color>
-    <color name="widget_muted">#FF5B6664</color>
-    <color name="widget_soft">#FFD5EEEA</color>
+    <color name="widget_stroke">#FFDDE1E5</color>
+    <color name="widget_ink">#FF16191C</color>
+    <color name="widget_muted">#FF69727A</color>
+    <color name="widget_soft">#FFE2E6E9</color>
 </resources>

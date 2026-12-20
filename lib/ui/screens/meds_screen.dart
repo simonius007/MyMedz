@@ -7,6 +7,7 @@ import '../../logic/schedule_engine.dart';
 import '../../models/models.dart';
 import '../../services/app_state.dart';
 import '../theme.dart';
+import '../widgets/blister.dart';
 import '../widgets/common.dart';
 import '../widgets/pill.dart';
 import 'med_detail_screen.dart';
@@ -27,7 +28,12 @@ class _MedsScreenState extends State<MedsScreen> {
     final state = context.watch<AppState>();
     final list = _archived ? state.archivedMeds : state.meds;
     return Scaffold(
-      appBar: AppBar(title: const Text('Medz')),
+      appBar: AppBar(
+        title: const Text('Medz'),
+        titleTextStyle: displayFont(
+          TextStyle(fontSize: 30, letterSpacing: -1, color: Theme.of(context).colorScheme.onSurface),
+        ),
+      ),
       floatingActionButton: MedzFab(
         heroTag: 'fab-meds',
         label: 'Neu',
@@ -40,9 +46,10 @@ class _MedsScreenState extends State<MedsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: SegmentedButton<bool>(
               segments: [
-                ButtonSegment(value: false, label: Text('Aktiv (${state.meds.length})')),
-                ButtonSegment(value: true, label: Text('Archiv (${state.archivedMeds.length})')),
+                ButtonSegment(value: false, label: Text('Aktiv · ${state.meds.length}')),
+                ButtonSegment(value: true, label: Text('Archiv · ${state.archivedMeds.length}')),
               ],
+              showSelectedIcon: false,
               selected: {_archived},
               onSelectionChanged: (s) => setState(() => _archived = s.first),
             ),
@@ -70,83 +77,110 @@ class MedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = med;
-    final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
+    final mc = context.mc;
     final daysLeft = ScheduleEngine.stockDaysLeft(m, DateTime.now());
     final end = ScheduleEngine.effectiveEnd(m.schedule);
+    final details = [
+      if (m.strength?.isNotEmpty ?? false) m.strength!,
+      m.form.label,
+      if (m.label?.isNotEmpty ?? false) m.label!,
+    ].join(' · ').toUpperCase();
+    // Vorrat als Mini-Blister mit 10 Fächern (Anteil grob über Reichweite bzw. Warnschwelle).
+    double? ratio;
+    if (m.stock != null) {
+      if (m.refillThreshold != null && m.refillThreshold! > 0) {
+        ratio = m.stock! / (m.refillThreshold! * 4);
+      } else if (daysLeft != null) {
+        ratio = daysLeft / 30;
+      } else {
+        ratio = m.stock! > 0 ? 1 : 0;
+      }
+      ratio = ratio.clamp(0, 1);
+    }
+    final filled = ratio == null ? 0 : (ratio * 10).ceil();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Bouncy(
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedDetailScreen(medId: m.id))),
         child: SurfaceCard(
-          padding: EdgeInsets.zero,
-          radius: 24,
-          child: Stack(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          border: m.needsRefill ? Border.all(color: mc.ring) : null,
+          child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: m.color.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? .22 : .14),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      alignment: Alignment.center,
-                      child: Hero(
-                        tag: 'pill-${m.id}',
-                        child: PillIcon(color: m.color, form: m.form, size: 38),
-                      ),
+              Row(
+                children: [
+                  Hero(
+                    tag: 'pill-${m.id}',
+                    child: BlisterCup(
+                      state: CupState.open,
+                      size: 50,
+                      pill: PillIcon(color: m.color, form: m.form, size: 30),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  m.name,
-                                  style: displayFont(t.titleMedium).copyWith(fontSize: 18),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (m.strength?.isNotEmpty ?? false) ...[
-                                const SizedBox(width: 6),
-                                Text(m.strength!, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(scheduleSummary(m.schedule), style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: [
-                              if (m.label?.isNotEmpty ?? false) Tag(m.label!, color: m.color),
-                              if (m.stock != null)
-                                Tag(
-                                  '${fmtNum(m.stock!)} ${m.unit}${daysLeft == null ? '' : ' · ~$daysLeft Tg.'}',
-                                  color: m.needsRefill ? context.mc.warn : cs.onSurfaceVariant,
-                                  icon: Icons.inventory_2_rounded,
-                                ),
-                              if (end != null)
-                                Tag('bis ${fmtDateShort(end)}', color: cs.onSurfaceVariant, icon: Icons.flag_rounded),
-                              if (m.maxDailyDose != null || m.maxPeriodDose != null)
-                                Tag('Limit', color: context.mc.bad, icon: Icons.speed_rounded),
-                            ],
-                          ),
-                        ],
-                      ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          m.name,
+                          style: displayFont(TextStyle(fontSize: 18, color: cs.onSurface)),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          details,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: monoFont(TextStyle(fontSize: 11, color: mc.muted, letterSpacing: .3)),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(scheduleSummary(m.schedule), style: TextStyle(fontSize: 12.5, color: mc.muted)),
+                      ],
                     ),
-                    Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                  ],
-                ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: mc.muted),
+                ],
               ),
+              if (m.stock != null || end != null || m.maxDailyDose != null || m.maxPeriodDose != null) ...[
+                const SizedBox(height: 10),
+                PerfLines(
+                  top: true,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 9, left: 4),
+                    child: Row(
+                      children: [
+                        if (m.stock != null)
+                          for (var i = 0; i < 10; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 3),
+                              child: BlisterCup(state: i < filled ? CupState.open : CupState.taken, size: 11),
+                            ),
+                        const Spacer(),
+                        Flexible(
+                          flex: 6,
+                          child: Text(
+                            [
+                              if (m.stock != null)
+                                '${fmtNum(m.stock!)} ${m.unit}${daysLeft == null ? '' : ' · ~$daysLeft Tg.'}',
+                              if (end != null) 'bis ${fmtDateShort(end)}',
+                              if (m.maxDailyDose != null || m.maxPeriodDose != null) 'Limit',
+                            ].join(' · '),
+                            textAlign: TextAlign.right,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: m.needsRefill ? FontWeight.w700 : FontWeight.w400,
+                              color: m.needsRefill ? mc.acc : mc.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

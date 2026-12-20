@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/app_state.dart';
 import '../theme.dart';
+import '../widgets/blister.dart';
 import '../widgets/common.dart';
 
 /// Sperrbildschirm – Entsperren per Fingerabdruck/Gesicht oder Geräte-PIN.
@@ -55,20 +56,34 @@ class _LockScreenState extends State<LockScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Wordmark(size: 22),
-              const SizedBox(height: 36),
-              Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: cs.primaryContainer),
-                    child: Icon(Icons.fingerprint_rounded, size: 64, color: cs.onPrimaryContainer),
+              FoilPanel(
+                    radius: 32,
+                    padding: const EdgeInsets.all(22),
+                    child: Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          center: const Alignment(-.32, -.44),
+                          colors: [context.mc.cupHi, context.mc.cupLo],
+                        ),
+                        boxShadow: context.mc.cupShadow,
+                      ),
+                      child: Icon(Icons.fingerprint_rounded, size: 52, color: cs.onSurface),
+                    ),
                   )
                   .animate(onPlay: (c) => c.repeat(reverse: true))
-                  .scaleXY(begin: 1, end: 1.06, duration: 1200.ms, curve: Curves.easeInOut),
+                  .scaleXY(begin: 1, end: 1.03, duration: 1400.ms, curve: Curves.easeInOut),
               const SizedBox(height: 28),
-              Text('MyMedz ist gesperrt', style: t.headlineSmall),
+              const Wordmark(size: 30),
+              const SizedBox(height: 14),
+              Text('Gesperrt', style: t.titleMedium),
               const SizedBox(height: 8),
-              Text('Deine Gesundheitsdaten bleiben privat.', style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              Text(
+                'Entsperre mit Fingerabdruck, Gesicht oder Geräte-PIN.',
+                style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+              ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Padding(
@@ -76,12 +91,13 @@ class _LockScreenState extends State<LockScreen> {
                   child: Text(
                     _error!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: context.mc.bad),
+                    style: TextStyle(color: context.mc.acc),
                   ),
                 ),
               ],
               const SizedBox(height: 32),
               FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size(220, 54)),
                 onPressed: _busy ? null : _auth,
                 icon: const Icon(Icons.lock_open_rounded),
                 label: const Text('Entsperren'),

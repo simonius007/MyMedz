@@ -124,7 +124,7 @@ class _RingPainter extends CustomPainter {
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key, this.trailing, this.padding = const EdgeInsets.fromLTRB(20, 24, 20, 10)});
+  const SectionTitle(this.text, {super.key, this.trailing, this.padding = const EdgeInsets.fromLTRB(22, 24, 22, 10)});
   final String text;
   final Widget? trailing;
   final EdgeInsets padding;
@@ -134,13 +134,7 @@ class SectionTitle extends StatelessWidget {
     padding: padding,
     child: Row(
       children: [
-        Expanded(
-          child: Text(
-            text,
-            style: displayFont(Theme.of(context).textTheme.titleMedium)
-                .copyWith(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-        ),
+        Expanded(child: Text(text.toUpperCase(), style: printLabel(context))),
         ?trailing,
       ],
     ),
@@ -166,8 +160,15 @@ class EmptyState extends StatelessWidget {
           Container(
             width: 88,
             height: 88,
-            decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
-            child: Icon(icon, size: 40, color: cs.onPrimaryContainer),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                center: const Alignment(-.32, -.44),
+                colors: [context.mc.cupHi, context.mc.cupLo],
+              ),
+              boxShadow: context.mc.cupShadow,
+            ),
+            child: Icon(icon, size: 38, color: cs.onSurface),
           ),
           const SizedBox(height: 16),
           Text(title, style: t.titleLarge, textAlign: TextAlign.center),
@@ -215,14 +216,14 @@ class Tag extends StatelessWidget {
   }
 }
 
-/// Fläche im Stil „Lagune“: weiße Karte mit weichem Schatten (hell) bzw. Kontur (dunkel).
+/// Fläche im Stil „Apotheke“: Karte mit feiner Kontur, ohne Schatten.
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.margin = EdgeInsets.zero,
-    this.radius = 28,
+    this.radius = 22,
     this.color,
     this.border,
   });
@@ -243,7 +244,6 @@ class SurfaceCard extends StatelessWidget {
         color: color ?? mc.surface,
         borderRadius: BorderRadius.circular(radius),
         border: border ?? Border.all(color: mc.cardBorder),
-        boxShadow: mc.cardShadow,
       ),
       child: child,
     );
@@ -271,77 +271,87 @@ class MedzFab extends StatelessWidget {
   );
 }
 
-/// Markenzeichen: geteilte Kapsel (Apricot / Weiß), schräg.
+/// Markenzeichen: Alufolie mit vier Näpfchen, eines davon in Signalrot.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 48, this.left, this.right});
+  const BrandMark({super.key, this.size = 48});
   final double size;
-  final Color? left;
-  final Color? right;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size,
-    height: size,
-    child: CustomPaint(painter: _CapsulePainter(left ?? apricot, right ?? Colors.white)),
-  );
-}
-
-class _CapsulePainter extends CustomPainter {
-  _CapsulePainter(this.left, this.right);
-  final Color left;
-  final Color right;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Geometrie wie im Launcher-Icon (Viewport 108, Kapsel 64 × 36, Lücke 6).
-    final k = size.width / 72;
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.rotate(-math.pi / 4);
-    canvas.scale(k);
-    final l = Path()
-      ..moveTo(-3, -18)
-      ..lineTo(-14, -18)
-      ..arcToPoint(const Offset(-14, 18), radius: const Radius.circular(18), clockwise: false)
-      ..lineTo(-3, 18)
-      ..close();
-    final r = Path()
-      ..moveTo(3, -18)
-      ..lineTo(14, -18)
-      ..arcToPoint(const Offset(14, 18), radius: const Radius.circular(18))
-      ..lineTo(3, 18)
-      ..close();
-    canvas.drawPath(l, Paint()..color = left);
-    canvas.drawPath(r, Paint()..color = right);
+  Widget build(BuildContext context) {
+    final mc = context.mc;
+    final light = MedzColors.light;
+    Widget cell(int i) => Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: i == 2 ? light.acc : (i == 1 ? light.holeA : null),
+        gradient: i == 0 || i == 3
+            ? RadialGradient(center: const Alignment(-.3, -.4), colors: [light.cupHi, light.cupLo])
+            : null,
+        boxShadow: i == 1
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .14),
+                  blurRadius: size * .06,
+                  offset: Offset(0, size * .03),
+                ),
+              ],
+      ),
+    );
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * .16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * .26),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: light.foil),
+        border: Theme.of(context).brightness == Brightness.dark ? Border.all(color: mc.line) : null,
+      ),
+      child: GridView.count(
+        crossAxisCount: 2,
+        mainAxisSpacing: size * .09,
+        crossAxisSpacing: size * .09,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        children: [for (var i = 0; i < 4; i++) cell(i)],
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _CapsulePainter old) => old.left != left || old.right != right;
 }
 
-/// Wortmarke „mymedz“: „my“ in Textfarbe, „medz“ in Akzentfarbe.
+/// Wortmarke „mymedz.“: „my“ gedämpft, „medz“ kräftig, roter Punkt.
 class Wordmark extends StatelessWidget {
-  const Wordmark({super.key, this.size = 22, this.color, this.accent});
+  const Wordmark({super.key, this.size = 22, this.color});
   final double size;
   final Color? color;
-  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final style = displayFont(
-      TextStyle(fontSize: size, fontWeight: FontWeight.w800, letterSpacing: -size * .035, height: 1),
-    );
-    return Text.rich(
-      TextSpan(
-        style: style.copyWith(color: color ?? cs.onSurface),
-        children: [
-          const TextSpan(text: 'my'),
+    final style = displayFont(TextStyle(fontSize: size, letterSpacing: -size * .04, height: 1));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text.rich(
           TextSpan(
-            text: 'medz',
-            style: TextStyle(color: accent ?? cs.primary),
+            style: style.copyWith(color: color ?? cs.onSurface),
+            children: [
+              TextSpan(
+                text: 'my',
+                style: TextStyle(fontWeight: FontWeight.w600, color: context.mc.muted),
+              ),
+              const TextSpan(text: 'medz'),
+            ],
           ),
-        ],
-      ),
+        ),
+        Container(
+          width: size * .28,
+          height: size * .28,
+          margin: EdgeInsets.only(left: size * .06, bottom: size * .08),
+          decoration: BoxDecoration(color: context.mc.acc, shape: BoxShape.circle),
+        ),
+      ],
     );
   }
 }
@@ -361,7 +371,7 @@ Future<bool> confirmDialog(
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
         FilledButton(
-          style: danger ? FilledButton.styleFrom(backgroundColor: c.mc.bad, foregroundColor: c.mc.onStatus) : null,
+          style: danger ? FilledButton.styleFrom(backgroundColor: c.mc.acc, foregroundColor: c.mc.onAcc) : null,
           onPressed: () => Navigator.pop(c, true),
           child: Text(ok),
         ),

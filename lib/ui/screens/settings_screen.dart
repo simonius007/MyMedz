@@ -213,7 +213,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const _GroupLabel('Über'),
           _card([
             ListTile(
-              leading: BrandMark(size: 30, right: cs.primary.withValues(alpha: .25)),
+              leading: const BrandMark(size: 32),
               title: const Text('MyMedz'),
               subtitle: const Text('Version $appVersion'),
             ),
@@ -245,11 +245,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           const SizedBox(height: 16),
           Center(
-            child: Column(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 const Wordmark(size: 20),
-                const SizedBox(height: 4),
-                Text(appVersion, style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+                const SizedBox(width: 8),
+                Text(appVersion, style: monoFont(t.labelMedium?.copyWith(color: cs.onSurfaceVariant))),
               ],
             ),
           ),
@@ -263,7 +265,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     child: Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         side: BorderSide(color: context.mc.cardBorder),
       ),
       child: Column(
@@ -284,11 +286,7 @@ class _GroupLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(24, top, 20, 8),
-    child: Text(
-      text.toUpperCase(),
-      style: Theme.of(context).textTheme.labelSmall
-          ?.copyWith(color: context.mc.muted, fontWeight: FontWeight.w800, letterSpacing: 1),
-    ),
+    child: Text(text.toUpperCase(), style: printLabel(context)),
   );
 }
 
@@ -304,7 +302,7 @@ class _ThemeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final mc = context.mc;
-    const light = Color(0xFFF5F4EF), dark = Color(0xFF0C1514);
+    const light = Color(0xFFEEF0F2), dark = Color(0xFF0F1215);
     return Semantics(
       button: true,
       selected: selected,
@@ -315,9 +313,9 @@ class _ThemeTile extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           height: 78,
           decoration: BoxDecoration(
-            color: selected ? cs.primaryContainer : mc.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? cs.primary : mc.line, width: selected ? 2 : 1),
+            color: mc.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: selected ? cs.onSurface : mc.line, width: selected ? 2 : 1),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -338,14 +336,16 @@ class _ThemeTile extends StatelessWidget {
                           Expanded(child: ColoredBox(color: dark)),
                         ],
                       )
-                    : null,
+                    : Center(
+                        child: Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(color: signalRed, shape: BoxShape.circle),
+                        ),
+                      ),
               ),
               const SizedBox(height: 6),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(color: selected ? cs.onPrimaryContainer : cs.onSurface),
-              ),
+              Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: cs.onSurface)),
             ],
           ),
         ),

@@ -8,6 +8,7 @@ import '../../logic/format.dart';
 import '../../models/models.dart';
 import '../../services/app_state.dart';
 import '../theme.dart';
+import '../widgets/blister.dart';
 import '../widgets/common.dart';
 import '../widgets/pill.dart';
 
@@ -96,11 +97,11 @@ class _DoseSheetState extends State<_DoseSheet> {
     final cs = Theme.of(context).colorScheme;
     final state = context.read<AppState>();
     final (statusText, statusColor) = switch (e.state) {
-      EntryState.taken => ('Genommen um ${fmtTime(e.log!.takenAt!)}', context.mc.ok),
-      EntryState.skipped => ('Übersprungen', cs.outline),
-      EntryState.missed => ('Vergessen', context.mc.bad),
-      EntryState.due => ('Jetzt fällig', context.mc.warn),
-      EntryState.upcoming => ('Geplant', cs.primary),
+      EntryState.taken => ('Genommen um ${fmtTime(e.log!.takenAt!)}', cs.onSurface),
+      EntryState.skipped => ('Übersprungen', context.mc.muted),
+      EntryState.missed => ('Vergessen', context.mc.acc),
+      EntryState.due => ('Jetzt fällig', context.mc.acc),
+      EntryState.upcoming => ('Geplant', context.mc.muted),
     };
 
     return SafeArea(
@@ -109,22 +110,40 @@ class _DoseSheetState extends State<_DoseSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Pill3D(color: m.color, form: m.form, size: 84),
-            Text(m.name, style: t.headlineSmall, textAlign: TextAlign.center),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              alignment: WrapAlignment.center,
+            Row(
               children: [
-                if (m.strength?.isNotEmpty ?? false) Tag(m.strength!, color: cs.primary),
-                if (m.label?.isNotEmpty ?? false) Tag(m.label!, color: m.color),
-                Tag(statusText, color: statusColor),
+                BlisterCup(
+                  state: switch (e.state) {
+                    EntryState.taken => CupState.taken,
+                    EntryState.skipped => CupState.skipped,
+                    EntryState.missed => CupState.missed,
+                    EntryState.due => CupState.due,
+                    EntryState.upcoming => CupState.open,
+                  },
+                  size: 76,
+                  pill: PillIcon(color: m.color, form: m.form, size: 46),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${fmtTime(e.occ.at)} · ${statusText.toUpperCase()}',
+                        style: printLabel(context, color: statusColor, size: 11),
+                      ),
+                      Text(
+                        [m.name, if (m.strength?.isNotEmpty ?? false) m.strength!].join(' '),
+                        style: displayFont(TextStyle(fontSize: 24, height: 1.1, color: cs.onSurface)),
+                      ),
+                      Text(
+                        [fmtDayHeader(e.occ.at), if (m.label?.isNotEmpty ?? false) m.label!].join(' · '),
+                        style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
               ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${fmtDayHeader(e.occ.at)} · ${fmtTime(e.occ.at)}',
-              style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             _DoseStepper(value: _dose, unit: m.unit, onChanged: (v) => setState(() => _dose = v)),
@@ -137,9 +156,15 @@ class _DoseSheetState extends State<_DoseSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: context.mc.ok, foregroundColor: context.mc.onStatus),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: context.mc.acc,
+                    foregroundColor: context.mc.onAcc,
+                    minimumSize: const Size.fromHeight(54),
+                  ),
                   icon: const Icon(Icons.check_rounded),
-                  label: Text(e.occ.at.isAfter(DateTime.now()) ? 'Jetzt (vorzeitig) genommen' : 'Jetzt genommen'),
+                  label: Text(
+                    e.occ.at.isAfter(DateTime.now()) ? 'Durchdrücken · vorzeitig genommen' : 'Durchdrücken · genommen',
+                  ),
                   onPressed: () async {
                     if (await takeWithChecks(context, m, scheduledAt: e.occ.at, dose: _dose) && context.mounted) {
                       Navigator.pop(context);
@@ -187,8 +212,8 @@ class _DoseSheetState extends State<_DoseSheet> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: context.mc.bad,
-                    side: BorderSide(color: context.mc.bad.withValues(alpha: .6)),
+                    foregroundColor: context.mc.acc,
+                    side: BorderSide(color: context.mc.ring),
                   ),
                   icon: const Icon(Icons.event_busy_rounded),
                   label: Text(e.state == EntryState.missed ? 'Vergessen bestätigen' : 'Vergessen'),
@@ -231,7 +256,7 @@ class _DoseStepper extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: context.mc.sel, borderRadius: BorderRadius.circular(18)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -242,7 +267,11 @@ class _DoseStepper extends StatelessWidget {
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 180),
             transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-            child: Text('${fmtNum(value)} $unit', key: ValueKey(value), style: Theme.of(context).textTheme.titleMedium),
+            child: Text(
+              '${fmtNum(value)} $unit',
+              key: ValueKey(value),
+              style: monoFont(TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: cs.onSurface)),
+            ),
           ),
           IconButton(onPressed: () => onChanged(value + (value < 1 ? .25 : .5)), icon: const Icon(Icons.add_rounded)),
         ],
@@ -301,9 +330,14 @@ class _AsNeededSheetState extends State<_AsNeededSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Pill3D(color: m.color, form: m.form, size: 80),
-            Text(m.name, style: t.headlineSmall),
-            const SizedBox(height: 6),
+            BlisterCup(
+              state: CupState.open,
+              size: 76,
+              pill: PillIcon(color: m.color, form: m.form, size: 46),
+            ),
+            const SizedBox(height: 10),
+            Text(m.name, style: displayFont(TextStyle(fontSize: 24, color: Theme.of(context).colorScheme.onSurface))),
+            const SizedBox(height: 4),
             Text(
               [
                 if (last != null) 'Zuletzt: ${fmtDateShort(last.takenAt!)} ${fmtTime(last.takenAt!)}',
@@ -316,7 +350,7 @@ class _AsNeededSheetState extends State<_AsNeededSheet> {
               const SizedBox(height: 10),
               Tag(
                 'Nächste Einnahme frühestens ${fmtTime(next)} (in ${fmtDuration(next.difference(now))})',
-                color: context.mc.warn,
+                color: context.mc.acc,
                 icon: Icons.hourglass_top_rounded,
               ),
             ],
@@ -331,6 +365,7 @@ class _AsNeededSheetState extends State<_AsNeededSheet> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                 icon: const Icon(Icons.check_rounded),
                 label: const Text('Jetzt eingenommen'),
                 onPressed: () async {

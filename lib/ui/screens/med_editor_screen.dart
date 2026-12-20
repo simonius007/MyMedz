@@ -10,6 +10,7 @@ import '../../models/models.dart';
 import '../../services/app_state.dart';
 import '../../services/med_service.dart';
 import '../theme.dart';
+import '../widgets/blister.dart';
 import '../widgets/common.dart';
 import '../widgets/pill.dart';
 
@@ -219,7 +220,7 @@ class _MedEditorScreenState extends State<MedEditorScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: Color(_color), foregroundColor: Color(_color).onColor),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                   onPressed: _next,
                   child: Text(
                     _step == _titles.length - 1 ? (_orig == null ? 'In die Pillenbox legen' : 'Speichern') : 'Weiter',
@@ -309,10 +310,24 @@ class _MedEditorScreenState extends State<MedEditorScreen> {
     padding: const EdgeInsets.all(20),
     children: [
       Center(
-        child: Pill3D(color: Color(_color), form: _form, size: 120),
+        child: FoilPanel(
+          radius: 32,
+          padding: const EdgeInsets.all(18),
+          child: BlisterCup(
+            state: CupState.open,
+            size: 140,
+            pill: Pill3D(color: Color(_color), form: _form, size: 96),
+          ),
+        ),
       ),
       Center(
-        child: Text(_name.text.isEmpty ? 'Dein Medikament' : _name.text, style: Theme.of(context).textTheme.titleLarge),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(
+            _name.text.isEmpty ? 'Dein Medikament' : _name.text,
+            style: displayFont(TextStyle(fontSize: 22, color: Theme.of(context).colorScheme.onSurface)),
+          ),
+        ),
       ),
       const SizedBox(height: 20),
       Wrap(

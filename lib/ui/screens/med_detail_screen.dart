@@ -14,6 +14,7 @@ import '../../models/models.dart';
 import '../../services/app_state.dart';
 import '../sheets/dose_sheet.dart';
 import '../theme.dart';
+import '../widgets/blister.dart';
 import '../widgets/common.dart';
 import '../widgets/pill.dart';
 import 'med_editor_screen.dart';
@@ -45,13 +46,11 @@ class MedDetailScreen extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 300,
             pinned: true,
-            backgroundColor: m.color,
-            foregroundColor: m.color.onColor,
             actions: [
               IconButton(
-                icon: const Icon(Icons.edit_rounded),
+                tooltip: 'Bearbeiten',
+                icon: const Icon(Icons.edit_outlined),
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedEditorScreen(med: m))),
               ),
               PopupMenuButton<String>(
@@ -83,27 +82,46 @@ class MedDetailScreen extends StatelessWidget {
                 ],
               ),
             ],
-            flexibleSpace: FlexibleSpaceBar(
-              title: Text(
-                m.name,
-                style: TextStyle(color: m.color.onColor, fontWeight: FontWeight.w800),
-              ),
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [m.color.lighten(.08), m.color.darken(.12)],
-                  ),
-                ),
-                child: SafeArea(
-                  child: Center(
-                    child: Hero(
-                      tag: 'pill-${m.id}',
-                      child: Pill3D(color: m.color.lighten(.05), form: m.form, size: 110),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Row(
+                children: [
+                  Hero(
+                    tag: 'pill-${m.id}',
+                    child: BlisterCup(
+                      state: CupState.open,
+                      size: 88,
+                      pill: PillIcon(color: m.color, form: m.form, size: 54),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          m.name,
+                          style: displayFont(
+                            TextStyle(fontSize: 32, height: 1.05, letterSpacing: -1.2, color: cs.onSurface),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          [
+                            if (m.strength?.isNotEmpty ?? false) m.strength!,
+                            m.form.label,
+                            if (m.ingredient?.isNotEmpty ?? false) m.ingredient!,
+                            if (m.label?.isNotEmpty ?? false) m.label!,
+                            if (m.archived) 'archiviert',
+                          ].join(' · ').toUpperCase(),
+                          style: monoFont(TextStyle(fontSize: 11.5, height: 1.4, color: context.mc.muted)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -111,28 +129,13 @@ class MedDetailScreen extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (m.strength?.isNotEmpty ?? false) Tag(m.strength!, color: cs.primary),
-                    if (m.ingredient?.isNotEmpty ?? false)
-                      Tag(m.ingredient!, color: cs.tertiary, icon: Icons.science_rounded),
-                    Tag(m.form.label, color: m.color),
-                    if (m.label?.isNotEmpty ?? false) Tag(m.label!, color: m.color, icon: Icons.label_rounded),
-                    if (m.archived) const Tag('archiviert', color: Colors.grey),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Row(
                   children: [
-                    _stat(context, adherence == null ? '–' : '${(adherence * 100).round()} %', 'Treue', context.mc.ok),
-                    const SizedBox(width: 10),
-                    _stat(context, '$taken', 'Genommen', cs.primary),
-                    const SizedBox(width: 10),
-                    _stat(context, '$missed', 'Vergessen', context.mc.bad),
+                    _stat(context, adherence == null ? '–' : '${(adherence * 100).round()} %', 'Treue', cs.onSurface),
+                    const SizedBox(width: 8),
+                    _stat(context, '$taken', 'Genommen', cs.onSurface),
+                    const SizedBox(width: 8),
+                    _stat(context, '$missed', 'Vergessen', missed > 0 ? context.mc.acc : cs.onSurface),
                   ],
                 ),
               ),
@@ -140,7 +143,6 @@ class MedDetailScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: m.color, foregroundColor: m.color.onColor),
                     onPressed: () => showAsNeededSheet(context, m),
                     icon: const Icon(Icons.add_task_rounded),
                     label: const Text('Einnahme eintragen'),
@@ -177,10 +179,37 @@ class MedDetailScreen extends StatelessWidget {
                   m.maxPeriodDose != null ||
                   m.minHoursBetween != null) ...[
                 const SectionTitle('Vorrat & Grenzen'),
+                if (m.stock != null && m.stock! > 0)
+                  FoilPanel(
+                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    padding: const EdgeInsets.all(12),
+                    radius: 18,
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (var i = 0; i < (m.stock!.ceil() > 30 ? 30 : m.stock!.ceil()); i++)
+                          BlisterCup(
+                            state: CupState.open,
+                            size: 22,
+                            pill: PillIcon(color: m.color, form: m.form, size: 13),
+                          ),
+                        if (m.stock!.ceil() > 30)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4, left: 4),
+                            child: Text(
+                              '+${m.stock!.ceil() - 30}',
+                              style: monoFont(const TextStyle(fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 _card(context, [
                   if (m.stock != null)
                     ListTile(
-                      leading: Icon(Icons.inventory_2_rounded, color: m.needsRefill ? context.mc.warn : null),
+                      leading: Icon(Icons.inventory_2_outlined, color: m.needsRefill ? context.mc.acc : null),
                       title: Text('${fmtNum(m.stock!)} ${m.unit} vorrätig'),
                       subtitle: Text(
                         [
@@ -188,9 +217,10 @@ class MedDetailScreen extends StatelessWidget {
                           if (m.refillThreshold != null) 'Erinnerung ab ${fmtNum(m.refillThreshold!)}',
                         ].join(' · '),
                       ),
-                      trailing: FilledButton.tonal(
+                      trailing: OutlinedButton(
+                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14)),
                         onPressed: () => refillDialog(context, state, m),
-                        child: const Text('Auffüllen'),
+                        child: const Text('Nachfüllen'),
                       ),
                     ),
                   if (m.maxDailyDose != null)
@@ -245,17 +275,14 @@ class MedDetailScreen extends StatelessWidget {
               for (final (i, l) in logs.take(40).indexed)
                 ListTile(
                   dense: true,
-                  leading: Icon(
-                    switch (l.status) {
-                      LogStatus.taken => Icons.check_circle_rounded,
-                      LogStatus.skipped => Icons.remove_circle_rounded,
-                      LogStatus.missed => Icons.error_rounded,
+                  leading: BlisterCup(
+                    size: 26,
+                    state: switch (l.status) {
+                      LogStatus.taken => CupState.taken,
+                      LogStatus.skipped => CupState.skipped,
+                      LogStatus.missed => CupState.missed,
                     },
-                    color: switch (l.status) {
-                      LogStatus.taken => context.mc.ok,
-                      LogStatus.skipped => cs.outline,
-                      LogStatus.missed => context.mc.bad,
-                    },
+                    pill: PillIcon(color: m.color, form: m.form, size: 15),
                   ),
                   title: Text('${l.status.label} · ${doseText(m, l.dose)}'),
                   subtitle: Text(
@@ -280,13 +307,13 @@ class MedDetailScreen extends StatelessWidget {
   }
 
   Widget _stat(BuildContext context, String value, String label, Color c) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(color: c.withValues(alpha: .1), borderRadius: BorderRadius.circular(18)),
+    child: SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: c.darken(.05))),
-          Text(label, style: Theme.of(context).textTheme.labelSmall),
+          Text(value, style: displayFont(TextStyle(fontSize: 22, color: c))),
+          Text(label, style: TextStyle(fontSize: 12, color: context.mc.muted)),
         ],
       ),
     ),

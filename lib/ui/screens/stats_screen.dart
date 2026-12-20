@@ -10,6 +10,7 @@ import '../../logic/stats.dart';
 import '../../services/app_state.dart';
 import '../../services/pdf_report.dart';
 import '../theme.dart';
+import '../widgets/blister.dart';
 import '../widgets/common.dart';
 import '../widgets/pill.dart';
 
@@ -35,10 +36,11 @@ class _StatsScreenState extends State<StatsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Statistik'),
+        titleTextStyle: displayFont(TextStyle(fontSize: 30, letterSpacing: -1, color: cs.onSurface)),
         actions: [
           IconButton(
             tooltip: 'PDF-Bericht',
-            icon: const Icon(Icons.picture_as_pdf_rounded),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: () => showReportDialog(context),
           ),
         ],
@@ -59,71 +61,58 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
-              decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(28)),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: SurfaceCard(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text('EINNAHMETREUE · $_range TAGE', style: printLabel(context)),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Einnahmetreue', style: t.labelLarge?.copyWith(color: cs.onPrimaryContainer)),
-                            Text(
-                              adherence == null ? '–' : '${(adherence * 100).round()} %',
-                              style: displayFont(
-                                TextStyle(
-                                  fontSize: 54,
-                                  height: 1.05,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -1.5,
-                                  color: cs.onPrimaryContainer,
-                                  fontFeatures: const [FontFeature.tabularFigures()],
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: adherence == null ? '–' : '${(adherence * 100).round()}'),
+                              if (adherence != null)
+                                TextSpan(
+                                  text: ' %',
+                                  style: TextStyle(fontSize: 30, color: context.mc.muted),
                                 ),
-                              ),
+                            ],
+                          ),
+                          style: displayFont(
+                            TextStyle(
+                              fontSize: 64,
+                              height: 1.05,
+                              letterSpacing: -2.5,
+                              color: cs.onSurface,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _kv(context, 'SERIE', '${s.streak} T'),
+                            _kv(context, 'REKORD', '${s.bestStreak} T'),
+                            _kv(
+                              context,
+                              'Ø ABW.',
+                              s.avgDelayMinutes == null ? '–' : '${s.avgDelayMinutes!.round()} MIN',
                             ),
                           ],
                         ),
                       ),
-                      ProgressRing(
-                        key: ValueKey(_range),
-                        value: adherence ?? 0,
-                        size: 76,
-                        stroke: 9,
-                        colors: [_adhColor(context, adherence), _adhColor(context, adherence)],
-                        track: context.mc.surface.withValues(alpha: .7),
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      _kv(
-                        context,
-                        Icons.local_fire_department_rounded,
-                        '${s.streak} ${s.streak == 1 ? 'Tag' : 'Tage'}',
-                        'aktuelle Serie',
-                      ),
-                      const SizedBox(width: 8),
-                      _kv(
-                        context,
-                        Icons.emoji_events_rounded,
-                        '${s.bestStreak} ${s.bestStreak == 1 ? 'Tag' : 'Tage'}',
-                        'beste Serie',
-                      ),
-                      const SizedBox(width: 8),
-                      _kv(
-                        context,
-                        Icons.timer_outlined,
-                        s.avgDelayMinutes == null ? '–' : '${s.avgDelayMinutes!.round()} min',
-                        'Ø Abweichung',
-                      ),
-                    ],
-                  ),
+                  const SizedBox(height: 10),
+                  _DayCups(days: s.days),
                 ],
               ),
             ),
@@ -132,11 +121,17 @@ class _StatsScreenState extends State<StatsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Row(
               children: [
-                _pill(context, '${s.taken}', 'genommen', context.mc.ok),
+                _pill(context, '${s.taken}', 'genommen', cs.onSurface),
                 const SizedBox(width: 8),
-                _pill(context, '${s.missed}', 'vergessen', context.mc.bad),
+                _pill(
+                  context,
+                  '${s.missed}',
+                  'vergessen',
+                  s.missed > 0 ? context.mc.acc : cs.onSurface,
+                  alert: s.missed > 0,
+                ),
                 const SizedBox(width: 8),
-                _pill(context, '${s.skipped}', 'ausgelassen', cs.outline),
+                _pill(context, '${s.skipped}', 'ausgelassen', cs.onSurface),
               ],
             ),
           ),
@@ -166,7 +161,11 @@ class _StatsScreenState extends State<StatsScreen> {
                   padding: const EdgeInsets.all(14),
                   child: Row(
                     children: [
-                      PillIcon(color: m.med.color, form: m.med.form, size: 34),
+                      BlisterCup(
+                        state: CupState.open,
+                        size: 40,
+                        pill: PillIcon(color: m.med.color, form: m.med.form, size: 24),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -194,8 +193,8 @@ class _StatsScreenState extends State<StatsScreen> {
                                   child: LinearProgressIndicator(
                                     value: v,
                                     minHeight: 8,
-                                    color: m.med.color,
-                                    backgroundColor: m.med.color.withValues(alpha: .15),
+                                    color: (m.adherence ?? 1) < .7 ? context.mc.acc : cs.onSurface,
+                                    backgroundColor: context.mc.sel,
                                   ),
                                 ),
                               ),
@@ -238,53 +237,77 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Color _adhColor(BuildContext context, double? a) {
-    if (a == null) return Theme.of(context).colorScheme.primary;
-    if (a >= .9) return context.mc.ok;
-    if (a >= .7) return context.mc.warn;
-    return context.mc.bad;
+    if (a == null || a >= .7) return Theme.of(context).colorScheme.onSurface;
+    return context.mc.acc;
   }
 
-  Widget _kv(BuildContext context, IconData icon, String value, String label) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      decoration: BoxDecoration(color: context.mc.surface, borderRadius: BorderRadius.circular(16)),
+  Widget _kv(BuildContext context, String label, String value) => Text.rich(
+    TextSpan(
+      children: [
+        TextSpan(
+          text: '$label ',
+          style: TextStyle(color: context.mc.muted),
+        ),
+        TextSpan(
+          text: value,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ],
+    ),
+    style: monoFont(const TextStyle(fontSize: 11.5, height: 1.45)),
+  );
+
+  Widget _pill(BuildContext context, String v, String l, Color c, {bool alert = false}) => Expanded(
+    child: SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      border: alert ? Border.all(color: context.mc.ring) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: displayFont(Theme.of(context).textTheme.titleMedium).copyWith(fontWeight: FontWeight.w800),
-          ),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.mc.muted),
-          ),
+          Text(v, style: displayFont(TextStyle(fontSize: 24, color: c))),
+          Text(l, style: TextStyle(fontSize: 12, color: context.mc.muted)),
         ],
       ),
     ),
   );
+}
 
-  Widget _pill(BuildContext context, String v, String l, Color c) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        children: [
-          Text(
-            v,
-            style: displayFont(Theme.of(context).textTheme.titleLarge).copyWith(color: c, fontWeight: FontWeight.w800),
-          ),
-          Text(l, style: Theme.of(context).textTheme.labelSmall),
-        ],
-      ),
-    ),
-  );
+/// Die Tage des Zeitraums als Mini-Blister: durchgedrückt = alles genommen, roter Rand = etwas vergessen.
+class _DayCups extends StatelessWidget {
+  const _DayCups({required this.days});
+  final List<DayStat> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = days.length > 30 ? days.sublist(days.length - 30) : days;
+    return LayoutBuilder(
+      builder: (context, c) {
+        final perRow = shown.length <= 15 ? shown.length : 15;
+        final size = ((c.maxWidth - (perRow - 1) * 5) / perRow).clamp(8.0, 22.0) - 4;
+        return Wrap(
+          spacing: 5,
+          runSpacing: 5,
+          children: [
+            for (final d in shown)
+              Tooltip(
+                message:
+                    '${fmtDateShort(d.day)}: ${d.adherence == null ? 'nichts geplant' : '${(d.adherence! * 100).round()} %'}',
+                child: BlisterCup(
+                  size: size,
+                  state: d.total == 0
+                      ? CupState.empty
+                      : d.missed > 0
+                      ? CupState.missed
+                      : d.taken + d.skipped >= d.total
+                      ? CupState.taken
+                      : CupState.open,
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _DailyChart extends StatelessWidget {
@@ -426,7 +449,7 @@ class _MissedChart extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
-                    colors: [context.mc.warn, context.mc.bad],
+                    colors: [context.mc.ring, context.mc.acc],
                   ),
                 ),
               ],
@@ -469,7 +492,7 @@ class _Heatmap extends StatelessWidget {
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, c) {
-                      final size = math.min(18.0, c.maxWidth / weeks - 2);
+                      final size = math.min(16.0, c.maxWidth / weeks - 4);
                       return Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -495,10 +518,7 @@ class _Heatmap extends StatelessWidget {
                                           margin: const EdgeInsets.symmetric(vertical: 1),
                                           width: size,
                                           height: 18,
-                                          decoration: BoxDecoration(
-                                            color: color,
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
+                                          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                                         ),
                                       );
                                     },
@@ -522,7 +542,7 @@ class _Heatmap extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: 1.5),
                     width: 12,
                     height: 12,
-                    decoration: BoxDecoration(color: heatColor(context, a), borderRadius: BorderRadius.circular(3)),
+                    decoration: BoxDecoration(color: heatColor(context, a), shape: BoxShape.circle),
                   ),
                 const Text(' Treue', style: TextStyle(fontSize: 10)),
               ],
@@ -534,9 +554,10 @@ class _Heatmap extends StatelessWidget {
   }
 }
 
-/// Kalenderfarbe: vergessen = Rot, sonst von hellem bis kräftigem Akzent.
+/// Kalenderfarbe: vergessen = Signalrot, vollständig = Graphit, dazwischen abgestuft.
 Color heatColor(BuildContext context, double a) {
-  final cs = Theme.of(context).colorScheme;
-  if (a < .5) return Color.lerp(context.mc.bad, context.mc.bad.withValues(alpha: .55), a * 2)!;
-  return Color.lerp(cs.primaryContainer, cs.primary, (a - .5) * 2)!;
+  final mc = context.mc;
+  final ink = Theme.of(context).colorScheme.onSurface;
+  if (a < .5) return Color.lerp(mc.acc, mc.ring, a * 2)!;
+  return Color.lerp(mc.ring, ink.withValues(alpha: .55), (a - .5) * 2)!;
 }

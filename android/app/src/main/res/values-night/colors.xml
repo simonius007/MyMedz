@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Identität „Lagune“ – dunkel (Akzent Gletscher) -->
-    <color name="brand">#FF8FC6E3</color>
-    <color name="launch_bg">#FF0C1514</color>
-    <color name="widget_bg">#FF142120</color>
-    <color name="widget_stroke">#FF263835</color>
-    <color name="widget_ink">#FFE7F0EE</color>
-    <color name="widget_muted">#FF9DB0AC</color>
-    <color name="widget_soft">#FF17323F</color>
+    <!-- Identität „Apotheke“ – dunkel -->
+    <color name="brand">#FFE9ECEF</color>
+    <color name="launch_bg">#FF0F1215</color>
+    <color name="widget_bg">#FF161A1E</color>
+    <color name="widget_stroke">#FF242A30</color>
+    <color name="widget_ink">#FFE9ECEF</color>
+    <color name="widget_muted">#FF8F989F</color>
+    <color name="widget_soft">#FF262D33</color>
 </resources>
