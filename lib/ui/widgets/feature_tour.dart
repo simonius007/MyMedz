@@ -32,9 +32,9 @@ const tourSteps = <TourStep>[
     icon: Icons.today_rounded,
     title: 'Heute',
     text:
-        'Hier siehst du alle Einnahmen des Tages und was als Nächstes dran ist. '
-        'Eintrag antippen: genommen, andere Zeit, auslassen oder „Vergessen“. '
-        'Schneller geht es per Wischen: nach rechts = genommen, nach links = auslassen.',
+        'Dein Tag als Blister: jedes Fach ist eine Einnahme, rot heißt „jetzt dran“. '
+        'Fach antippen: genommen, andere Zeit, auslassen oder „Vergessen“. '
+        'Schneller geht es per Gedrückthalten: Die Folie reißt, die Einnahme ist eingetragen.',
   ),
   TourStep(
     tab: 0,
@@ -51,9 +51,9 @@ const tourSteps = <TourStep>[
     icon: Icons.grid_view_rounded,
     title: 'Pillenbox',
     text:
-        'Deine Woche als Pillenbox: jede Zeile ein Tag, jede Spalte eine Tageszeit. '
-        'Die Pillen tragen den Farbcode deiner Medikamente. Fach antippen öffnet den Deckel – '
-        'dort kannst du alles darin auf einmal als genommen eintragen.',
+        'Deine Woche als Blister: jede Zeile ein Tag, jede Spalte eine Tageszeit. '
+        'Die Pillen tragen den Farbcode deiner Medikamente. Fach antippen öffnet es – '
+        'dort trägst du alles darin auf einmal ein; Gedrückthalten drückt das ganze Fach durch.',
   ),
   TourStep(
     tab: 2,
@@ -154,7 +154,7 @@ class FeatureTourOverlay extends StatelessWidget {
                       height: s.highlightFab ? 76 : (s.highlightGear ? 60 : 68),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(40),
-                        border: Border.all(color: mc.acc, width: 3),
+                        border: Border.all(color: Theme.of(context).colorScheme.onSurface, width: 3),
                       ),
                     )
                     .animate(onPlay: (c) => c.repeat(reverse: true))
@@ -190,8 +190,8 @@ class FeatureTourOverlay extends StatelessWidget {
                       children: [
                         Container(
                           padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(color: mc.accSoft, borderRadius: BorderRadius.circular(16)),
-                          child: Icon(s.icon, color: mc.onAccSoft),
+                          decoration: BoxDecoration(color: mc.sel, borderRadius: BorderRadius.circular(16)),
+                          child: Icon(s.icon, color: Theme.of(context).colorScheme.onSurface),
                         ),
                         const SizedBox(width: 12),
                         Expanded(child: Text(s.title, style: t.titleLarge)),
