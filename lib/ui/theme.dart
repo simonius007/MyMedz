@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-const appVersion = 'v0.4.1';
+const appVersion = 'v0.4.2';
 
 /// Signalrot „Apotheke“ (hell). Rot heißt: jetzt handeln (fällig, vergessen, Vorrat knapp).
 /// Für kontextabhängige Farben `context.mc` bzw. das ColorScheme nutzen.

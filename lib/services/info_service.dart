@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 /// - openFDA Drug Label API: US-Beipackzettel-Text (englisch), frei und ohne Schlüssel
 /// - Links zu EMA, PharmNet.Bund (BfArM) und Gelbe Liste für deutsche Fach-/Gebrauchsinfos
 class InfoService {
-  static const _headers = {'User-Agent': 'MyMedz/0.4.1 (Android; medication tracker)'};
+  static const _headers = {'User-Agent': 'MyMedz/0.4.2 (Android; medication tracker)'};
   static const _timeout = Duration(seconds: 15);
 
   /// Entfernt Stärkeangaben wie „400 mg“ aus einem Namen.

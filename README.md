@@ -1,4 +1,4 @@
-# MyMedz v0.4.1
+# MyMedz v0.4.2
 
 Medikamenten-Tracker für Android (Flutter). Alle Daten liegen lokal auf dem Handy (SQLite).
 
