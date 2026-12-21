@@ -269,7 +269,11 @@ class _DoseCell extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            done && e.log?.takenAt != null ? '✓ ${fmtTime(e.log!.takenAt!)}' : fmtTime(e.occ.at),
+            done && e.log?.takenAt != null
+                ? '✓ ${fmtTime(e.log!.takenAt!)}'
+                      '${sameDay(e.log!.takenAt!, e.occ.at) ? '' : '\n${fmtWeekday(e.log!.takenAt!)} ${fmtDateShort(e.log!.takenAt!)}'}'
+                : fmtTime(e.occ.at),
+            textAlign: TextAlign.center,
             style: monoFont(
               TextStyle(
                 fontSize: 12,

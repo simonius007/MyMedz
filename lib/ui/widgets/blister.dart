@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../services/haptics.dart';
 import '../theme.dart';
 
 /// Zustand eines Blister-Fachs.
@@ -52,21 +53,31 @@ class BlisterCup extends StatefulWidget {
   State<BlisterCup> createState() => _BlisterCupState();
 }
 
-class _BlisterCupState extends State<BlisterCup> with SingleTickerProviderStateMixin {
+class _BlisterCupState extends State<BlisterCup> with TickerProviderStateMixin {
   late final AnimationController _hold = AnimationController(vsync: this, duration: widget.holdDuration)
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) {
-        HapticFeedback.heavyImpact();
+        _broke = true;
+        Haptics.crack();
+        _pop.forward(from: 0);
         widget.onHold?.call();
         _hold.value = 0;
       }
     });
 
+  /// Kurzer „Plopp“ nach dem Durchdrücken (Fach federt nach).
+  late final AnimationController _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
+
+  /// Folie ist gerissen – Loslassen danach soll nicht mehr „zurückfedern“.
+  bool _broke = false;
+
   bool get _canHold => widget.onHold != null && widget.state != CupState.taken && widget.state != CupState.empty;
 
   @override
   void dispose() {
+    Haptics.cancel();
     _hold.dispose();
+    _pop.dispose();
     super.dispose();
   }
 
@@ -85,16 +96,23 @@ class _BlisterCupState extends State<BlisterCup> with SingleTickerProviderStateM
             },
       onLongPressStart: _canHold
           ? (_) {
-              HapticFeedback.lightImpact();
+              _broke = false;
+              Haptics.pressStart(widget.holdDuration);
               _hold.forward();
             }
           : null,
-      onLongPressEnd: _canHold ? (_) => _hold.reverse() : null,
-      onLongPressCancel: _canHold ? () => _hold.reverse() : null,
+      onLongPressEnd: _canHold ? (_) => _letGo() : null,
+      onLongPressCancel: _canHold ? _letGo : null,
       child: AnimatedBuilder(
-        animation: _hold,
+        animation: Listenable.merge([_hold, _pop]),
         builder: (context, child) {
           final h = _hold.value;
+          // Unter Druck zittert das Fach immer stärker; nach dem Reißen federt es kurz nach.
+          final jitter = h * h * s * .035;
+          final dx = math.sin(h * 95) * jitter;
+          final dy = math.cos(h * 77) * jitter * .6;
+          final p = _pop.isAnimating ? Curves.elasticOut.transform(_pop.value) : 1.0;
+          final popScale = _pop.isAnimating ? .88 + .12 * p : 1.0;
           final showRing = widget.state == CupState.due || h > 0;
           final ringValue = h > 0 ? h : .64;
           return SizedBox(
@@ -103,7 +121,10 @@ class _BlisterCupState extends State<BlisterCup> with SingleTickerProviderStateM
             child: CustomPaint(
               painter: showRing ? _RingPainter(ringValue, ringW, mc.acc, mc.ring) : null,
               child: Center(
-                child: Transform.scale(scale: 1 - h * .06, child: child),
+                child: Transform.translate(
+                  offset: Offset(dx, dy),
+                  child: Transform.scale(scale: (1 - h * .08) * popScale, child: child),
+                ),
               ),
             ),
           );
@@ -111,6 +132,13 @@ class _BlisterCupState extends State<BlisterCup> with SingleTickerProviderStateM
         child: _cup(context, mc, s),
       ),
     );
+  }
+
+  void _letGo() {
+    if (_broke) return;
+    Haptics.cancel();
+    if (_hold.value > .15) Haptics.release();
+    _hold.reverse();
   }
 
   Widget _cup(BuildContext context, MedzColors mc, double s) {

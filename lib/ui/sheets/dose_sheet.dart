@@ -97,7 +97,12 @@ class _DoseSheetState extends State<_DoseSheet> {
     final cs = Theme.of(context).colorScheme;
     final state = context.read<AppState>();
     final (statusText, statusColor) = switch (e.state) {
-      EntryState.taken => ('Genommen um ${fmtTime(e.log!.takenAt!)}', cs.onSurface),
+      EntryState.taken => (
+        sameDay(e.log!.takenAt!, e.occ.at)
+            ? 'Genommen ${fmtTakenLong(e.log!.takenAt!, e.occ.at)}'
+            : 'Nachgenommen ${fmtTakenLong(e.log!.takenAt!, e.occ.at)}',
+        cs.onSurface,
+      ),
       EntryState.skipped => ('Übersprungen', context.mc.muted),
       EntryState.missed => ('Vergessen', context.mc.acc),
       EntryState.due => ('Jetzt fällig', context.mc.acc),

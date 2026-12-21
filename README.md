@@ -1,4 +1,4 @@
-# MyMedz v0.3.0
+# MyMedz v0.4.1
 
 Medikamenten-Tracker für Android (Flutter). Alle Daten liegen lokal auf dem Handy (SQLite).
 
@@ -32,7 +32,10 @@ Medikamenten-Tracker für Android (Flutter). Alle Daten liegen lokal auf dem Han
 
 ## Neue Version veröffentlichen
 
-1. Version in `pubspec.yaml` und `appVersion` in `lib/ui/theme.dart` anheben.
+1. Version in `pubspec.yaml` und `appVersion` in `lib/ui/theme.dart` anheben. Die Build-Nummer hinter dem `+`
+   ergibt sich aus der Version: `10000 + MAJOR·10000 + MINOR·100 + PATCH`, also 0.4.1 → `0.4.1+10401`,
+   1.2.3 → `1.2.3+20203`. So steigt sie immer, und mit dem ABI-Aufschlag von `--split-per-abi`
+   (arm64 +2000) liegt jede Version über allen bisherigen Builds (höchster alter Wert: 4004).
 2. `flutter build apk --release --split-per-abi` (Signatur aus `android/key.properties`).
 3. Auf GitHub eine Release mit Tag `vX.Y.Z` anlegen und `app-arm64-v8a-release.apk` anhängen.
 

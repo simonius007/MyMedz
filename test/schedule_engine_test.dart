@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mymedz/logic/dose_rules.dart';
+import 'package:mymedz/logic/format.dart';
 import 'package:mymedz/logic/schedule_engine.dart';
 import 'package:mymedz/logic/stats.dart';
 import 'package:mymedz/models/models.dart';
@@ -163,5 +164,19 @@ void main() {
     expect(UpdateService.isNewer('v0.2.1', 'v0.2.1'), isFalse);
     expect(UpdateService.isNewer('v0.2.0', 'v0.2.1'), isFalse);
     expect(UpdateService.isNewer('latest', 'v0.2.1'), isFalse);
+  });
+
+  test('Release-Notizen ohne Markdown', () {
+    final t = UpdateService.plainNotes(
+      '## Neu in v0.4.1\n\n**Haptik**\n- **Stärker** rütteln\n- `Code` und [Link](https://x)',
+    );
+    expect(t, 'Neu in v0.4.1\n\nHaptik\n• Stärker rütteln\n• Code und Link');
+  });
+
+  test('Nachgenommen zeigt den Tag', () {
+    final plan = DateTime(2026, 12, 19, 8);
+    expect(fmtTakenShort(DateTime(2026, 12, 19, 9, 5), plan), '09:05');
+    expect(fmtTakenShort(DateTime(2026, 12, 21, 7, 30), plan), 'Mo 21.12. 07:30');
+    expect(fmtTakenLong(DateTime(2026, 12, 21, 7, 30), plan), 'am Montag, 21.12. um 07:30');
   });
 }

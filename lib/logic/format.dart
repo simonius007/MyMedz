@@ -28,6 +28,19 @@ String fmtDuration(Duration d) {
   return h == 0 ? '${d.inDays} Tg.' : '${d.inDays} Tg. $h h';
 }
 
+bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Einnahmezeitpunkt kurz: nur die Uhrzeit, wenn am geplanten Tag genommen –
+/// sonst mit Tag, z. B. „Mo 21.12. 08:15“ (nachgenommen).
+String fmtTakenShort(DateTime taken, DateTime? scheduled) => scheduled == null || sameDay(taken, scheduled)
+    ? fmtTime(taken)
+    : '${fmtWeekday(taken)} ${fmtDateShort(taken)} ${fmtTime(taken)}';
+
+/// Einnahmezeitpunkt als Satzteil: „um 08:15“ bzw. „am Montag, 21.12. um 08:15“.
+String fmtTakenLong(DateTime taken, DateTime? scheduled) => scheduled == null || sameDay(taken, scheduled)
+    ? 'um ${fmtTime(taken)}'
+    : 'am ${fmtWeekdayLong(taken)}, ${fmtDateShort(taken)} um ${fmtTime(taken)}';
+
 const weekdayShort = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 String doseText(Medication m, double dose) => '${fmtNum(dose)} ${m.unit}';

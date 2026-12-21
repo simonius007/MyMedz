@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:http/http.dart' as http;
 
@@ -50,23 +51,56 @@ class UpdateService {
 
       final assets = ((j['assets'] as List?) ?? const []).cast<Map<String, dynamic>>();
       final apks = assets.where((a) => (a['name'] as String? ?? '').toLowerCase().endsWith('.apk')).toList();
+      // Passende Prozessor-Variante fürs Handy, sonst Universal-APK.
       Map<String, dynamic>? pick;
-      for (final pref in ['arm64', 'universal', 'release']) {
+      for (final pref in [deviceAbi(), 'universal']) {
+        if (pref == null) continue;
         pick ??= apks.where((a) => (a['name'] as String).toLowerCase().contains(pref)).firstOrNull;
       }
+      pick ??= apks
+          .where((a) => !RegExp(r'arm64|armeabi|x86').hasMatch((a['name'] as String).toLowerCase()))
+          .firstOrNull;
       pick ??= apks.firstOrNull;
       final page = (j['html_url'] as String?) ?? 'https://github.com/$owner/$repo/releases/latest';
       return UpdateInfo(
         version: tag,
         downloadUrl: (pick?['browser_download_url'] as String?) ?? page,
         pageUrl: page,
-        notes: ((j['body'] as String?) ?? '').trim(),
+        notes: plainNotes((j['body'] as String?) ?? ''),
         assetName: pick?['name'] as String?,
         sizeBytes: (pick?['size'] as num?)?.toInt(),
       );
     } catch (_) {
       return UpdateCheckResult.unreachable;
     }
+  }
+
+  /// Prozessor-Variante dieser App-Installation als Teil des APK-Namens
+  /// (`arm64-v8a`, `armeabi-v7a`, `x86_64`), abgeleitet aus der Dart-Laufzeit.
+  static String? deviceAbi() {
+    final v = Platform.version;
+    if (v.contains('android_arm64')) return 'arm64-v8a';
+    if (v.contains('android_arm')) return 'armeabi-v7a';
+    if (v.contains('android_x64')) return 'x86_64';
+    return null;
+  }
+
+  /// Release-Notizen (Markdown) als einfacher Text fürs Popup.
+  static String plainNotes(String md) {
+    final lines = <String>[];
+    for (var l in md.replaceAll('\r', '').split('\n')) {
+      l = l.trimRight();
+      final heading = RegExp(r'^\s*#{1,6}\s+').hasMatch(l);
+      l = l.replaceFirst(RegExp(r'^\s*#{1,6}\s+'), '');
+      l = l.replaceFirstMapped(RegExp(r'^(\s*)[-*+]\s+'), (m) => '${m[1]}• ');
+      l = l
+          .replaceAll(RegExp(r'\*\*|__'), '')
+          .replaceAll(RegExp(r'`'), '')
+          .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]+\)'), (m) => m[1]!);
+      if (heading && lines.isNotEmpty && lines.last.isNotEmpty) lines.add('');
+      lines.add(l);
+    }
+    return lines.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
   }
 
   /// Vergleicht Versionen wie `v0.2.10` > `0.2.9`. Unbekanntes Format zählt nicht als neuer.

@@ -361,7 +361,14 @@ class _PillboxScreenState extends State<PillboxScreen> {
                             ),
                             title: Text(e.med.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                             subtitle: Text(
-                              '${fmtTime(e.occ.at)} · ${doseText(e.med, e.occ.dose)}',
+                              [
+                                fmtTime(e.occ.at),
+                                doseText(e.med, e.occ.dose),
+                                if (e.state == EntryState.taken && e.log?.takenAt != null)
+                                  sameDay(e.log!.takenAt!, e.occ.at)
+                                      ? 'genommen ${fmtTime(e.log!.takenAt!)}'
+                                      : 'nachgenommen ${fmtTakenShort(e.log!.takenAt!, e.occ.at)}',
+                              ].join(' · '),
                               style: monoFont(TextStyle(fontSize: 12, color: mc.muted)),
                             ),
                             trailing: Icon(Icons.chevron_right_rounded, color: mc.muted),
