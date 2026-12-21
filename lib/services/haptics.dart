@@ -43,14 +43,21 @@ class Haptics {
     return _wave(timings, amps, fallback: HapticFeedback.mediumImpact);
   }
 
-  /// Die Folie reißt, die Tablette fällt durch: harter Doppelschlag, dann ausklingendes Klappern.
+  /// Zeitplan des Finales (ms ab Reißen), damit die Animation im Takt mitruckeln kann.
+  static const finaleJolts = [(start: 85, end: 215), (start: 305, end: 475)];
+  static const finaleDuration = Duration(milliseconds: 480);
+
+  /// Die Folie reißt, die Tablette fällt durch: kurzes Knacken, dann als Finale
+  /// zwei lange Ruckler in voller Stärke mit deutlicher Pause dazwischen.
   static Future<void> crack() => _wave(
-    //  Schlag  Pause  Schlag  Pause  Klappern …
-    [0, 45, 25, 70, 40, 22, 30, 18, 35, 14, 45, 10],
-    [0, 255, 0, 255, 0, 150, 0, 100, 0, 65, 0, 40],
+    //   Knack  Pause  RUCK  Pause  RUCK
+    [0, 25, 60, 130, 90, 170],
+    [0, 255, 0, 255, 0, 255],
     fallback: () async {
       HapticFeedback.heavyImpact();
-      await Future<void>.delayed(const Duration(milliseconds: 90));
+      await Future<void>.delayed(const Duration(milliseconds: 85));
+      HapticFeedback.heavyImpact();
+      await Future<void>.delayed(const Duration(milliseconds: 220));
       HapticFeedback.heavyImpact();
     },
   );

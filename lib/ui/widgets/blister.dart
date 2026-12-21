@@ -66,7 +66,18 @@ class _BlisterCupState extends State<BlisterCup> with TickerProviderStateMixin {
     });
 
   /// Kurzer „Plopp“ nach dem Durchdrücken (Fach federt nach).
-  late final AnimationController _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
+  late final AnimationController _pop = AnimationController(vsync: this, duration: Haptics.finaleDuration);
+
+  /// 0..1: wie stark das Fach gerade im Takt der zwei Finale-Ruckler einsackt.
+  double _joltAt(double t) {
+    final ms = t * Haptics.finaleDuration.inMilliseconds;
+    for (final j in Haptics.finaleJolts) {
+      if (ms >= j.start && ms <= j.end) {
+        return math.sin(math.pi * (ms - j.start) / (j.end - j.start));
+      }
+    }
+    return 0;
+  }
 
   /// Folie ist gerissen – Loslassen danach soll nicht mehr „zurückfedern“.
   bool _broke = false;
@@ -75,7 +86,8 @@ class _BlisterCupState extends State<BlisterCup> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    Haptics.cancel();
+    // Nur ein laufendes Drücken abbrechen – das Finale nach dem Reißen soll zu Ende rütteln.
+    if (_hold.isAnimating && !_broke) Haptics.cancel();
     _hold.dispose();
     _pop.dispose();
     super.dispose();
@@ -111,8 +123,9 @@ class _BlisterCupState extends State<BlisterCup> with TickerProviderStateMixin {
           final jitter = h * h * s * .035;
           final dx = math.sin(h * 95) * jitter;
           final dy = math.cos(h * 77) * jitter * .6;
-          final p = _pop.isAnimating ? Curves.elasticOut.transform(_pop.value) : 1.0;
-          final popScale = _pop.isAnimating ? .88 + .12 * p : 1.0;
+          final jolt = _pop.isAnimating ? _joltAt(_pop.value) : 0.0;
+          final popScale = 1 - .16 * jolt;
+          final joltDx = math.sin(_pop.value * 140) * jolt * s * .05;
           final showRing = widget.state == CupState.due || h > 0;
           final ringValue = h > 0 ? h : .64;
           return SizedBox(
@@ -122,7 +135,7 @@ class _BlisterCupState extends State<BlisterCup> with TickerProviderStateMixin {
               painter: showRing ? _RingPainter(ringValue, ringW, mc.acc, mc.ring) : null,
               child: Center(
                 child: Transform.translate(
-                  offset: Offset(dx, dy),
+                  offset: Offset(dx + joltDx, dy + jolt * s * .03),
                   child: Transform.scale(scale: (1 - h * .08) * popScale, child: child),
                 ),
               ),
