@@ -73,7 +73,7 @@ class _BlisterCupState extends State<BlisterCup> with TickerProviderStateMixin {
     final ms = t * Haptics.finaleDuration.inMilliseconds;
     for (final j in Haptics.finaleJolts) {
       if (ms >= j.start && ms <= j.end) {
-        return math.sin(math.pi * (ms - j.start) / (j.end - j.start));
+        return j.strength * math.sin(math.pi * (ms - j.start) / (j.end - j.start));
       }
     }
     return 0;
