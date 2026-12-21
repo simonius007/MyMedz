@@ -20,6 +20,9 @@ Future<bool> takeWithChecks(
   required double dose,
   DateTime? at,
   String? note,
+  // false, wenn schon eine eigene Vibration läuft (Durchdrücken im Blister):
+  // ein zusätzlicher System-Klick würde sie sonst sofort abbrechen.
+  bool haptic = true,
 }) async {
   final state = context.read<AppState>();
   final when = at ?? DateTime.now();
@@ -67,7 +70,7 @@ Future<bool> takeWithChecks(
     if (ok != true) return false;
   }
   await state.take(med, scheduledAt: scheduledAt, at: when, dose: dose, note: note);
-  HapticFeedback.mediumImpact();
+  if (haptic) HapticFeedback.mediumImpact();
   return true;
 }
 

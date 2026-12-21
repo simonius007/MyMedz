@@ -277,7 +277,7 @@ class _PillboxScreenState extends State<PillboxScreen> {
           size: size,
           pill: PillIcon(color: first.color, form: first.form, size: size * .58),
           onTap: () => _showCompartment(context, day, slot),
-          onHold: canTake ? () => _takeAll(context, open) : null,
+          onHold: canTake ? () => _takeAll(context, open, haptic: false) : null,
         ),
         if (open.length > 1)
           Positioned(
@@ -301,9 +301,9 @@ class _PillboxScreenState extends State<PillboxScreen> {
     );
   }
 
-  Future<void> _takeAll(BuildContext context, List<DoseEntry> open) async {
+  Future<void> _takeAll(BuildContext context, List<DoseEntry> open, {bool haptic = true}) async {
     for (final e in open) {
-      if (!await takeWithChecks(context, e.med, scheduledAt: e.occ.at, dose: e.occ.dose)) break;
+      if (!await takeWithChecks(context, e.med, scheduledAt: e.occ.at, dose: e.occ.dose, haptic: haptic)) break;
       if (!context.mounted) return;
     }
   }

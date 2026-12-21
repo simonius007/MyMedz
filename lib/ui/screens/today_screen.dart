@@ -265,7 +265,9 @@ class _DoseCell extends StatelessWidget {
             size: 62,
             pill: PillIcon(color: e.med.color, form: e.med.form, size: 36),
             onTap: () => showDoseSheet(context, e),
-            onHold: hold ? () => takeWithChecks(context, e.med, scheduledAt: e.occ.at, dose: e.occ.dose) : null,
+            onHold: hold
+                ? () => takeWithChecks(context, e.med, scheduledAt: e.occ.at, dose: e.occ.dose, haptic: false)
+                : null,
           ),
           const SizedBox(height: 4),
           Text(
